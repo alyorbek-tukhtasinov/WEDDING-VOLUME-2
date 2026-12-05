@@ -8,6 +8,8 @@
 //       2) yana ~22 soatdan keyin — 24 soatlik maxsus chegirma (FOLLOWUP_DISCOUNT, standart 10 000);
 //       3) yana ~46 soatdan keyin — oxirgi, yordam taklifi bilan.
 //     To'lagan (yoki chek yuborgan) mijozga eslatma ketmaydi; bir egasining faqat oxirgi qoralamasi eslatiladi.
+//   • /aksiya <narx> <soat> — to'lamagan (qoralamasi bor) mijozlarga vaqtinchalik narx: har biriga meta.promo
+//     yoziladi va shaxsiy xabar «💳 <narx> ga to'lash» tugmasi bilan ketadi; avval adminga namuna, keyin tasdiq.
 //   • Qoralamasi yo'qlarga (botga kirib, yaratishni boshlamagan yoki savollar o'rtasida qolgan) — BITTA eslatma:
 //     oxirgi faolligidan 2 soat o'tgach, 24 soat ichida (leads.json → nudgedAt). Eskilarga yuborilmaydi.
 //
@@ -17,7 +19,7 @@ import path from 'node:path';
 import { DATA_DIR, listSites, readSite, updateMeta, readLeads, markLeadBlocked, updateLead, promoAmount, STATUS } from './data.js';
 import { wizardStates, stepsLeft, DESIGNS, BDESIGNS } from './bot-wizard.js';
 import { track } from './funnel.js';
-import { tg, adminIds, isAdmin, previewUrl, siteUrlOf, fmtSum } from './telegram.js';
+import { tg, adminIds, isAdmin, previewUrl, siteUrlOf, fmtSum, PRICE } from './telegram.js';
 import { validateConfig, MONTHS } from '../src/lib/config.js';
 import { findEvent } from '../src/lib/events.js';
 
@@ -109,9 +111,10 @@ function followupMessage(s, stage) {
     const promo = promoAmount(s.meta);
     if (!promo) return followupMessage(s, 3);
     const full = D.siteTotal(s) + promo;
+    const left = Math.min(24, Math.max(1, Math.round((Date.parse(s.meta.promo.until) - Date.now()) / HOUR)));
     return [
       `🎁 <b>${hi('siz uchun maxsus sovg‘a')}!</b>\n\n${what}\n\n` +
-        `Taklifnomangizga <b>${fmtSum(promo)} chegirma</b> — faqat 24 soat:\n<s>${fmtSum(full)}</s> → <b>${fmtSum(full - promo)}</b>\n\n` +
+        `Taklifnomangizga <b>${fmtSum(promo)} chegirma</b> — faqat ${left} soat:\n<s>${fmtSum(full)}</s> → <b>${fmtSum(full - promo)}</b>\n\n` +
         `⏰ Taklif <b>${fmtWhen(Date.parse(s.meta.promo.until))}</b> gacha amal qiladi.` +
         urgency(c),
       kb(btnView, ready ? btnPay : btnGo),
@@ -424,6 +427,134 @@ async function broadcastMenu(chatId, cb) {
 }
 
 /* ------------------------------------ Ommaviy yuborish ------------------------------------ */
+/* ------------------------------------ Aksiya (ommaviy chegirma) ------------------------------------ */
+const AKSIYA_USAGE =
+  '🎁 <b>Aksiya</b> — to‘lov qilmagan (qoralamasi bor) mijozlarga vaqtinchalik narx.\n\n' +
+  'Masalan: <code>/aksiya 45000 24</code> — 24 soat davomida narx 45 000 so‘m.\n' +
+  'Avval namunani ko‘rasiz, keyin tasdiqlaysiz.';
+
+const AKSIYA_STATUS = { all: [STATUS.draft, STATUS.awaiting, STATUS.rejected], pay: [STATUS.awaiting, STATUS.rejected] };
+const baseOf = (s) => s.meta.price || PRICE();
+/** Aksiyasiz to'liq summa (video qo'shimchasi va kanal chegirmasi bilan) */
+const fullTotal = (s) => D.siteTotal({ ...s, meta: { ...s.meta, promo: null } });
+
+/** Aksiya oluvchilar: har bir egasining eng oxirgi to'lanmagan taklifnomasi (to'y sanasi o'tganlar, bloklaganlar, to'laganlar — yo'q).
+ *  seg: all — qoralamasi bor hamma; pay — to'lov oynasini ochib, to'lamaganlar. */
+function aksiyaTargets(price, seg = 'all', now = Date.now()) {
+  const all = listSites();
+  const leads = readLeads();
+  const done = new Set(all.filter((s) => [STATUS.paid, STATUS.receipt].includes(s.meta.status)).map((s) => String(s.meta.owner?.id)));
+  const today = new Date(now + 5 * HOUR).toISOString().slice(0, 10); // Toshkent
+  const latest = new Map();
+  for (const s of all) {
+    const id = String(s.meta.owner?.id || '');
+    if (!id || isAdmin(id) || done.has(id) || leads[id]?.blocked || s.meta.followup?.blocked) continue;
+    if (!AKSIYA_STATUS.all.includes(s.meta.status)) continue;
+    if (s.config.event?.date && s.config.event.date < today) continue;
+    const prev = latest.get(id);
+    if (!prev || String(s.meta.createdAt) > String(prev.meta.createdAt)) latest.set(id, s);
+  }
+  return [...latest.values()].filter((s) => AKSIYA_STATUS[seg].includes(s.meta.status) && baseOf(s) > price);
+}
+
+/** Mijozga aksiya xabari; total — aksiya bilan to'lanadigan summa */
+function aksiyaMessage(s, total, until, hours) {
+  const c = s.config;
+  const name = firstName(s.meta.owner);
+  const hi = (rest) => (name ? `${esc(name)}, ${rest}` : rest.charAt(0).toUpperCase() + rest.slice(1));
+  const ev = evOf(c);
+  const names = D.namesOf(c).replace(/^\s*&\s*|\s*&\s*$/g, '').trim();
+  const what = `${ev.icon} ${names ? `<b>${esc(names)}</b> — ` : ''}${esc(ev.title)}${c.event?.date ? ` · ${prettyDate(c.event.date)}` : ''}`;
+  const full = fullTotal(s);
+  const ready = !validateConfig(c).length;
+  const view = previewUrl(s.slug);
+  const rows = [];
+  if (view) rows.push([{ text: '👀 Taklifnomani ko‘rish', url: view }]);
+  rows.push(ready ? [{ text: `💳 ${fmtSum(total)} ga to‘lash`, callback_data: `pay:${s.slug}` }] : [{ text: '✏️ Davom ettirish', callback_data: `wz:show:${s.slug}` }]);
+  return [
+    `🎁 <b>${hi('siz uchun maxsus taklif!')}</b>\n\n` +
+      `Botimizdan foydalanuvchilar ko‘paydi — ishonchingiz uchun rahmat 🤍 Shu munosabat bilan taklifnomangizni <b>${hours} soat</b> davomida arzonroq olishingiz mumkin:\n\n` +
+      `${what}\n\n<s>${fmtSum(full)}</s> → <b>${fmtSum(total)}</b>\n\n` +
+      `⏰ Taklif <b>${fmtWhen(until)}</b> gacha amal qiladi.\n` +
+      `To‘lovdan keyin sayt havolasi 1–2 daqiqada keladi va uni darhol mehmonlaringizga yuborasiz 📲` +
+      urgency(c),
+    { reply_markup: { inline_keyboard: rows } },
+  ];
+}
+
+async function aksiyaPreview(chatId, price, hours) {
+  const all = aksiyaTargets(price, 'all');
+  const pay = aksiyaTargets(price, 'pay');
+  if (!all.length) return tryTg('sendMessage', { chat_id: chatId, text: 'Aksiya uchun mos mijoz yo‘q (to‘lov qilmagan, qoralamasi bor, to‘yi o‘tmagan).' });
+  setMode(chatId, { mode: 'aksiya', price, hours });
+  const sample = pay[0] || all[0];
+  const [text] = aksiyaMessage(sample, Math.max(0, fullTotal(sample) - (baseOf(sample) - price)), Date.now() + hours * HOUR, hours);
+  await tryTg('sendMessage', { chat_id: chatId, text: `👇 <b>Namuna</b> (${esc(sample.meta.owner?.name || '')} uchun):\n\n——————\n${text}`, parse_mode: 'HTML', disable_web_page_preview: true });
+  const rows = [[{ text: `✅ Hammasiga (${all.length})`, callback_data: 'm:ak:all' }]];
+  if (pay.length && pay.length < all.length) rows.push([{ text: `💳 Faqat to‘lov oynasini ochganlarga (${pay.length})`, callback_data: 'm:ak:pay' }]);
+  rows.push([{ text: '❌ Bekor', callback_data: 'm:x' }]);
+  await tryTg('sendMessage', {
+    chat_id: chatId,
+    text:
+      `🎁 <b>Aksiya: ${fmtSum(price)}, ${hours} soat</b>\n\n` +
+      `Taklifnomasi bor, lekin to‘lov qilmaganlar: <b>${all.length} kishi</b>\n` +
+      `• shundan to‘lov oynasini ochib, to‘lamaganlar: <b>${pay.length}</b>\n` +
+      `• qolganlari taklifnomani yaratib, «To‘lov» tugmasini bosmaganlar\n\n` +
+      `To‘yi o‘tib ketganlar, to‘lagan / chek yuborganlar va botni bloklaganlar chiqarildi.\n` +
+      `Har biriga shaxsiy chegirma yoziladi: to‘lov sahifasini shu muddatda ochsa, narx keyin ham saqlanadi.\n\nKimga yuboramiz?`,
+    parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: rows },
+  });
+}
+
+async function runAksiya(adminId, { price, hours, seg = 'all' }) {
+  const now = Date.now();
+  const until = now + hours * HOUR;
+  const list = aksiyaTargets(price, seg, now);
+  broadcasting = true;
+  let ok = 0;
+  let blocked = 0;
+  let fail = 0;
+  try {
+    for (const t of list) {
+      const amount = baseOf(t) - price;
+      updateMeta(t.slug, (m) => ({
+        ...m,
+        // Admin avval bundan kattaroq chegirma bergan bo'lsa — o'shanisi qoladi
+        promo: promoAmount(m) >= amount ? m.promo : { amount, until: new Date(until).toISOString(), by: 'aksiya' },
+        // Kunlik eslatmalar shu xabardan keyin hisoblanadi (bir kunda ikki xabar ketmasin)
+        followup: { ...(m.followup || {}), stage: Math.max(m.followup?.stage || 0, 1), at: new Date(now).toISOString() },
+      }));
+      const s = readSite(t.slug);
+      const [text, extra] = aksiyaMessage(s, D.siteTotal(s), promoAmount(s.meta) > amount ? Date.parse(s.meta.promo.until) : until, hours);
+      const r = await tryTg('sendMessage', { chat_id: s.meta.owner.id, text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
+      if (r.ok) {
+        ok++;
+        track(s.meta.owner.id, 'aksiya', { slug: s.slug, price });
+      } else {
+        fail++;
+        if (r.blocked) {
+          blocked++;
+          markLeadBlocked(s.meta.owner.id);
+          updateMeta(s.slug, (m) => ({ ...m, followup: { ...(m.followup || {}), blocked: true } }));
+        }
+        if (r.err?.retryAfter) await new Promise((res) => setTimeout(res, r.err.retryAfter * 1000));
+      }
+      await new Promise((res) => setTimeout(res, Number(env('BROADCAST_DELAY_MS', '60'))));
+    }
+  } finally {
+    broadcasting = false;
+  }
+  D.log(`🎁 aksiya ${price} / ${hours} soat: ${ok} ta yuborildi, ${fail} ta yetmadi`);
+  await tryTg('sendMessage', {
+    chat_id: adminId,
+    text:
+      `🎁 <b>Aksiya yuborildi:</b> ${ok} ta${fail ? `\n❌ Yetib bormadi: ${fail} ta${blocked ? ` (${blocked} tasi botni bloklagan)` : ''}` : ''}\n\n` +
+      `Natijani /voronka da ko‘rasiz (🎁 Aksiya qatori). Cheklar odatdagidek sizga keladi.`,
+    parse_mode: 'HTML',
+  });
+}
+
 let broadcasting = false;
 async function runBroadcast(adminId, mode) {
   const ids = audience(mode.seg);
@@ -538,6 +669,16 @@ export async function onCrmCallback(cb) {
     runBroadcast(chatId, mode).catch((e) => D.log('! ommaviy xabar:', e.message));
     return true;
   }
+  if (act === 'ak') {
+    const mode = getMode(chatId);
+    if (!mode || mode.mode !== 'aksiya') return (await answer('Aksiya topilmadi — qaytadan /aksiya', true)), true;
+    if (broadcasting) return (await answer('Oldingi xabar hali yuborilmoqda ⏳', true)), true;
+    setMode(chatId, null);
+    await answer('Yuborilmoqda…');
+    if (cb.message) await tryTg('editMessageReplyMarkup', { chat_id: chatId, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } });
+    runAksiya(chatId, { ...mode, seg: a === 'pay' ? 'pay' : 'all' }).catch((e) => D.log('! aksiya:', e.message));
+    return true;
+  }
   if (act === 'x') {
     setMode(chatId, null);
     await answer('Bekor qilindi');
@@ -555,6 +696,17 @@ export async function onCrmAdminMessage(msg) {
   const chatId = msg.chat.id;
   if (text === '/mijozlar') return setMode(chatId, null), await crmOverview(chatId), true;
   if (text === '/xabar') return setMode(chatId, null), await broadcastMenu(chatId), true;
+  if (text === '/aksiya' || text.startsWith('/aksiya ')) {
+    setMode(chatId, null);
+    const [, p, h] = text.split(/\s+/);
+    const price = Number(String(p || '').replace(/\D/g, ''));
+    const hours = Number(h || 24);
+    if (!p) return await tryTg('sendMessage', { chat_id: chatId, text: AKSIYA_USAGE, parse_mode: 'HTML' }), true;
+    if (!(price >= 1000 && price < PRICE())) return await tryTg('sendMessage', { chat_id: chatId, text: `Narx 1 000 dan ${fmtSum(PRICE())} gacha bo‘lsin.\n\n${AKSIYA_USAGE}`, parse_mode: 'HTML' }), true;
+    if (!(Number.isInteger(hours) && hours >= 1 && hours <= 168)) return await tryTg('sendMessage', { chat_id: chatId, text: `Muddat 1 dan 168 soatgacha bo‘lsin.\n\n${AKSIYA_USAGE}`, parse_mode: 'HTML' }), true;
+    await aksiyaPreview(chatId, price, hours);
+    return true;
+  }
   if (text === '/eslatma') return await runFollowups({}, { force: true }), await tryTg('sendMessage', { chat_id: chatId, text: '✓ Eslatmalar tekshirildi' }), true;
   const mode = getMode(chatId);
   if (text === '/bekor') {

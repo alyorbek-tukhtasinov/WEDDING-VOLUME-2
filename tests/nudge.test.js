@@ -83,7 +83,8 @@ test('Eslatma: boshlamagan va savollarda qolganlarga bir marta (2–24 soat), bo
   const { onUpdate, runFollowups } = await import('../server/bot.js');
   const { readLeads, writeSite, DATA_DIR } = await import('../server/data.js');
   const { readEvents, buildFunnel, funnelText } = await import('../server/funnel.js');
-  const now = Date.parse('2026-11-23T08:00:00Z'); // Toshkentda 13:00
+  // Bugun, Toshkentda 13:00 (sana qotirilmaydi: «Davom ettirish» 2 kundan eski suhbatni boshidan boshlaydi)
+  const now = new Date().setUTCHours(8, 0, 0, 0);
   const ago = (h) => new Date(now - h * 3600e3).toISOString();
 
   const leads = {

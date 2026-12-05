@@ -908,7 +908,7 @@ async function adminStats(msg) {
       `📝 Qoralama: ${by(STATUS.draft).length}\n⚠️ Rad etilgan: ${by(STATUS.rejected).length}\n` +
       `🎬 Video: ${all.filter((s) => s.meta.video?.status === 'done').length} tayyor, ${vWork} navbatda, ${vReceipts.length} chek tekshiruvda\n\n` +
       sourceStats(all) +
-      `📊 /voronka — mijozlar qayergacha yetib, qayerda to‘xtayapti\n👥 /mijozlar — mijozlar ro‘yxati, eslatma, chegirma, shaxsiy xabar\n📣 /xabar — ommaviy xabar\n\n` +
+      `📊 /voronka — mijozlar qayergacha yetib, qayerda to‘xtayapti\n🎁 /aksiya — to‘lamaganlarga vaqtinchalik chegirma\n👥 /mijozlar — mijozlar ro‘yxati, eslatma, chegirma, shaxsiy xabar\n📣 /xabar — ommaviy xabar\n\n` +
       `Barcha imkoniyatlar — boshqaruv panelida: https://boshqaruv.${siteDomain()}`,
     receipts.length || vReceipts.length
       ? {
@@ -1111,6 +1111,7 @@ async function main() {
         { command: 'xabar', description: 'Ommaviy xabar' },
         { command: 'admin', description: 'Statistika va cheklar' },
         { command: 'voronka', description: 'Voronka: qayerda to‘xtashyapti' },
+        { command: 'aksiya', description: 'Aksiya: vaqtinchalik chegirma' },
         { command: 'kanal', description: 'Kanal postlari' },
         { command: 'post', description: 'Yangi kanal posti' },
         { command: 'new', description: 'Taklifnoma yaratish' },
