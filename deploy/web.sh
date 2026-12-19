@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # nginx sozlamalarini o'rnatish va HTTPS sertifikatlarini olish (deploy.sh har safar chaqiradi).
 #
+# Asosiy yo'l — bitta wildcard sertifikat (*.<domen>, DNS-01, Vercel DNS orqali: vercel-dns.sh). Buning uchun
+# /etc/taklifnoma/env da VERCEL_TOKEN bo'lishi kerak; shunda har yangi sayt darhol HTTPS bilan ochiladi.
+# Token bo'lmasa (yoki wildcard olinmasa) — eski yo'l: har subdomen sertifikatga qo'shiladi (100 nomgacha).
 # Sertifikat faqat DNS'i allaqachon shu serverga (SERVER_IP) yo'naltirilgan subdomenlarga olinadi —
 # shuning uchun mijozni ko'chirishda faqat DNS yozuvini o'zgartirish kifoya, qolgani o'zi bo'ladi.
 # Har o'zgarishdan oldin "nginx -t" tekshiriladi; xato bo'lsa eski sozlama qaytariladi
@@ -11,6 +14,9 @@ APP=/opt/taklifnoma
 LIB=/usr/local/lib/taklifnoma
 CERT_NAME=taklifnoma
 LIVE=/etc/letsencrypt/live/$CERT_NAME
+WILD_NAME=taklifnoma-wildcard
+WLIVE=/etc/letsencrypt/live/$WILD_NAME
+CERT_USE=$CERT_NAME # nginx qaysi sertifikatni ishlatadi
 WEBROOT=/var/www/letsencrypt
 MAP=/etc/nginx/taklifnoma-https.map
 SNIPPET=/etc/nginx/snippets/taklifnoma-site.conf
@@ -23,7 +29,7 @@ SSL_CONF=/etc/nginx/sites-available/taklifnoma-ssl.conf
 log() { echo "[web] $*"; }
 
 DOMAIN_RE=$(printf '%s' "$SITE_DOMAIN" | sed 's/\./\\\\./g')
-render() { sed "s|__DOMAIN_RE__|$DOMAIN_RE|g; s|__DOMAIN__|$SITE_DOMAIN|g" "$LIB/nginx/$1"; }
+render() { sed "s|__DOMAIN_RE__|$DOMAIN_RE|g; s|__DOMAIN__|$SITE_DOMAIN|g; s|__CERT__|$CERT_USE|g" "$LIB/nginx/$1"; }
 
 # --- Xavfsiz o'zgartirish: zaxira → yozish → nginx -t → (xato bo'lsa) qaytarish ---
 MANAGED=("$MAP" "$SNIPPET" "$PANEL_SNIPPET" "$HTTP_CONF" "$SSL_CONF" /etc/nginx/sites-enabled/taklifnoma.conf /etc/nginx/sites-enabled/taklifnoma-ssl.conf)
@@ -81,7 +87,39 @@ put "$HTTP_CONF" "$(render taklifnoma.conf)"
 enable taklifnoma.conf
 apply
 
-# 2) Qaysi subdomenlar shu serverga yo'naltirilgan?
+# 2) Wildcard sertifikat (*.<domen>) — VERCEL_TOKEN bo'lsa. Olinsa, qolgan qadamlar kerak emas.
+wildcard_ok() {
+  [ -f "$WLIVE/fullchain.pem" ] &&
+    openssl x509 -in "$WLIVE/cert.pem" -noout -ext subjectAltName 2>/dev/null | grep -qF "DNS:*.$SITE_DOMAIN" &&
+    openssl x509 -in "$WLIVE/cert.pem" -noout -checkend 0 >/dev/null 2>&1
+}
+WFAIL=/var/lib/taklifnoma-wildcard-failed
+if ! wildcard_ok && grep -qE '^VERCEL_TOKEN=.+' /etc/taklifnoma/env 2>/dev/null && [ -x "$LIB/vercel-dns.sh" ] &&
+  [ -z "$(find "$WFAIL" -mmin -30 2>/dev/null)" ]; then
+  log "wildcard sertifikat olinmoqda: *.$SITE_DOMAIN (Vercel DNS)"
+  if certbot certonly --manual --preferred-challenges dns \
+    --manual-auth-hook "$LIB/vercel-dns.sh auth" --manual-cleanup-hook "$LIB/vercel-dns.sh cleanup" \
+    --cert-name "$WILD_NAME" -d "*.$SITE_DOMAIN" \
+    --non-interactive --agree-tos -m "$CERT_EMAIL" --deploy-hook "systemctl reload nginx"; then
+    rm -f "$WFAIL"
+  else
+    touch "$WFAIL"
+    log "! wildcard sertifikat olinmadi — 30 daqiqadan keyin yana urinadi (hozircha eski sertifikat ishlaydi)"
+  fi
+fi
+if wildcard_ok; then
+  CERT_USE=$WILD_NAME
+  put "$SSL_CONF" "$(render taklifnoma-ssl.conf)"
+  enable taklifnoma-ssl.conf
+  apply
+  # Hamma subdomen HTTPS ga yo'naltiriladi (sertifikat hammasini qamraydi)
+  put "$MAP" "# taklifnoma: wildcard sertifikat (*.$SITE_DOMAIN) — barcha subdomenlar HTTPS (web.sh avtomatik yozadi)
+~^[a-z0-9][a-z0-9-]*\.$(printf '%s' "$SITE_DOMAIN" | sed 's/\./\\./g')\$ 1;"
+  apply
+  exit 0
+fi
+
+# 3) Eski yo'l. Qaysi subdomenlar shu serverga yo'naltirilgan?
 # Avval domenning asosiy (authoritative) DNS serveridan so'raladi — oddiy DNS keshi eski javobni
 # ushlab turgan bo'lsa ham sertifikat darhol olinadi (Let's Encrypt ham xuddi shu javobni ko'radi).
 NS=""
@@ -100,7 +138,7 @@ done
 have=$(cert_hosts)
 missing=$(comm -23 <(printf '%s\n' "${want[@]}" | sed '/^$/d' | sort -u) <(printf '%s\n' "$have" | sed '/^$/d'))
 
-# 3) Yangi manzillar bo'lsa — sertifikatni kengaytirish.
+# 4) Yangi manzillar bo'lsa — sertifikatni kengaytirish.
 # Muvaffaqiyatsiz urinishdan keyin 30 daqiqa kutiladi (Let's Encrypt cheklovlariga tushmaslik uchun).
 FAIL_STAMP=/var/lib/taklifnoma-cert-failed
 if [ -n "$missing" ] && [ -n "$(find "$FAIL_STAMP" -mmin -30 2>/dev/null)" ]; then missing=""; fi
@@ -118,7 +156,7 @@ if [ -n "$missing" ]; then
   fi
 fi
 
-# 4) HTTPS qismi — sertifikat bo'lsa
+# 5) HTTPS qismi — sertifikat bo'lsa
 if [ -f "$LIVE/fullchain.pem" ]; then
   put "$SSL_CONF" "$(render taklifnoma-ssl.conf)"
   enable taklifnoma-ssl.conf

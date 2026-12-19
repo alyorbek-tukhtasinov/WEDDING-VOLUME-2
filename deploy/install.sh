@@ -79,7 +79,7 @@ if [ ! -f /etc/taklifnoma/env ]; then
 fi
 
 # --- Skriptlar root'ga tegishli nusxada ishlaydi: repodagi o'zgarish serverda root huquqini bera olmaydi
-install -m 755 "$SRC/deploy.sh" "$SRC/web.sh" "$LIB/"
+install -m 755 "$SRC/deploy.sh" "$SRC/web.sh" "$SRC/vercel-dns.sh" "$LIB/"
 install -m 644 "$SRC"/nginx/*.conf "$LIB/nginx/"
 
 # --- Instagram video: Chromium (sayt kadrlari shu brauzerda chiziladi). Versiya package.json dagi playwright-core bilan bir xil.
