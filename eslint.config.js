@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
   { ignores: ['node_modules/**', 'dist/**', 'sites/**', '.data/**'] },
   {
-    files: ['templates/_ny/**/*.ts', 'templates/qorli/**/*.ts', 'panel/preview-qorli.ts'],
+    files: ['templates/_ny/**/*.ts', 'templates/qorli/**/*.ts', 'templates/tutun/**/*.ts', 'panel/preview-qorli.ts', 'panel/preview-tutun.ts'],
     extends: [js.configs.recommended, ...tseslint.configs.strict],
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     rules: {

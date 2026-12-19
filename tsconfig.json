@@ -14,5 +14,5 @@
     "verbatimModuleSyntax": true,
     "types": []
   },
-  "include": ["templates/_ny/**/*.ts", "templates/qorli/**/*.ts", "panel/preview-qorli.ts"]
+  "include": ["templates/_ny/**/*.ts", "templates/qorli/**/*.ts", "templates/tutun/**/*.ts", "panel/preview-qorli.ts", "panel/preview-tutun.ts"]
 }

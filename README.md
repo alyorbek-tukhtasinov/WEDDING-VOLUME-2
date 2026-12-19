@@ -399,6 +399,21 @@ Har sahifada qog'ozdan kesilgan pop-up manzara tik turadi (`art.js`), emoji-stik
 Javob sahifasida mehmon tilagiga stiker tanlaydi (xabar boshiga qo'shiladi), tilaklar "Mehmonlar devori"
 sahifasida rangli xatcha bo'lib ko'rinadi. Namuna: `clients/demo-kitob`.
 
+## Yangi yil tabriklari
+
+Bot: «🎄 Yangi yil tabrigi». Serverda `NY_OPEN=1` bo‘lmaguncha faqat adminlarga ko‘rinadi (`/etc/taklifnoma/env`), narxi `NY_PRICE`.
+Shablonlar ro‘yxati `src/lib/newyear.js` da (`ready: true` — botda chiqadi).
+
+**«Tutun yozgan ism»** (`templates/tutun`, namuna: `demo-tutun`): mijoz qorong‘i uyning chirog‘ini yoqadi, mo‘ridan chiqqan
+tutun osmonda ismni yozadi, kamera yulduzli osmonga ko‘tariladi va tabrik o‘sha yerda chiqadi.
+
+- `scene.ts`, `shaders.ts` — WebGL2 sahna (three.js ishlatilmaydi); `ism.ts` — istalgan ismdan tutun oqish tartibi;
+  `ovoz.ts` — tovushlar (fayl emas, Web Audio); `app.ts` — ketma-ketlik va matn.
+- Rasm qatlamlari kod bilan chizilgan: `art/sahna.html` → `node templates/tutun/art/qatlamlar.mjs` → `assets/*.webp`.
+- Ulashish rasmi foni: `art/og-fon.mjs`, keyin `node scripts/ny-og.js --defaults`.
+- Ism kirillcha yozilsa, sahifadagi so‘zlar ham kirillcha chiqadi.
+- Sinov: `npm run e2e:ny`; telefonda tezlikni ko‘rish: manzil oxiriga `?debug=1`.
+
 ## Tug‘ilgan kun saytlari — yigitdan sevgan qiziga tabrik
 
 Uchta shablon (`kind: 'birthday'`, `src/lib/templates.js`). Bu — taklifnoma emas: yigit sevgan qiziga

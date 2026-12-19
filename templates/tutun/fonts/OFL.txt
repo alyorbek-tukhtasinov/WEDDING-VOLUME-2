@@ -1,0 +1,7 @@
+Shriftlar SIL Open Font License 1.1 bo'yicha (https://openfontlicense.org), kerakli belgilargacha qisqartirilgan:
+ism.woff2        — Imperial Script, Copyright 2008 The Imperial Script Project Authors
+ism-kiril.woff2  — Great Vibes, Copyright 2015 The Great Vibes Pro Project Authors
+ism-kiril2.woff2 — Cormorant Italic, Copyright 2015 The Cormorant Project Authors
+sarlavha.woff2   — Elsie Swash Caps, Copyright (c) 2010-2012 Alejandro Inler
+matn.woff2       — Playfair Display, Copyright 2017 The Playfair Display Project Authors
+matn-h.woff2     — Noto Serif Display, Copyright 2022 The Noto Project Authors

@@ -367,7 +367,7 @@ export async function saveNewYear(user, { slug, input = {} }) {
     const open = sitesOf(user.id).filter((x) => x.meta.status !== STATUS.paid);
     if (open.length >= MAX_DRAFTS) throw new UserError('limit', `Bir vaqtda ${MAX_DRAFTS} tadan ortiq tugallanmagan sayt ochib boʻlmaydi. Avvalgilarini yakunlang yoki oʻchiring.`);
     current = {
-      config: { kind: 'newyear', template: 'qorli', recipient: { name: '', relation: 'dost' }, from: '', message: '', messageSource: 'bank', photos: [], musicTrack: 'none', event: { date: newYearDate(), timezone: '+05:00' } },
+      config: { kind: 'newyear', template: 'tutun', recipient: { name: '', relation: 'dost' }, from: '', message: '', messageSource: 'bank', photos: [], musicTrack: 'none', event: { date: newYearDate(), timezone: '+05:00' } },
       meta: null,
     };
   }

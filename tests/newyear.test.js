@@ -16,6 +16,7 @@ import {
   RELATIONS,
   NY_LIMITS,
   newYearDate,
+  NY_TEMPLATES,
 } from '../src/lib/newyear.js';
 import { validateConfig, deriveConfig } from '../src/lib/config.js';
 
@@ -84,7 +85,7 @@ test('Bank: «🔄 Boshqasi» — avval koʻrsatilganlar takrorlanmaydi', () => 
 /* ------------------------------------ Config ------------------------------------ */
 const nyCfg = (over = {}) => ({
   kind: 'newyear',
-  template: 'qorli',
+  template: 'tutun',
   recipient: { name: 'Madina', relation: 'sevgilim' },
   from: 'Jasur',
   message: 'Yangi yilingiz bilan!',
@@ -163,13 +164,13 @@ test('Bot: menyu → savollar → tayyor tabrik → suratsiz → xulosa → toʻ
   const { sitesOf, readSite, STATUS } = await import('../server/data.js');
 
   // Deep-link: shablon darhol taklif qilinadi
-  await onUpdate(msg('/start ig_story_qorli'));
-  assert.ok(JSON.stringify(last().reply_markup).includes('new:qorli'));
+  await onUpdate(msg('/start ig_story_tutun'));
+  assert.ok(JSON.stringify(last().reply_markup).includes('new:tutun'));
   assert.match(last().text, /15 000 so‘m/);
   // Bosh menyuda tugma bor
   assert.ok(sent().some((m) => JSON.stringify(m.body.reply_markup || {}).includes('Yangi yil tabrigi')));
 
-  await onUpdate(cb('new:qorli'));
+  await onUpdate(cb('new:tutun'));
   assert.match(last().text, /Savol 1\/5[\s\S]*Kimga\?/);
   await onUpdate(cb('wz:relation:onam'));
   assert.match(last().text, /Savol 2\/5/);
@@ -244,7 +245,7 @@ test('Bot: admin musiqa yuklaydi → mijoz eshitib tanlaydi; tabrik matni bankda
   const U2 = { id: 778, first_name: 'Dilnoza' };
   await onUpdate(msg('🎄 Yangi yil tabrigi', {}, U2));
   assert.match(last().text, /dizaynni tanlang/);
-  await onUpdate(cb('wz:nytemplate:qorli', U2));
+  await onUpdate(cb('wz:nytemplate:tutun', U2));
   await onUpdate(cb('wz:relation:dost', U2));
   await onUpdate(msg('Malik', {}, U2));
   await onUpdate(cb('wz:nyfrom:-', U2));
@@ -294,5 +295,21 @@ test('Mavsum yopiq (NY_OPEN yoʻq): oddiy mijozga tugma koʻrinmaydi, admin koʻ
   } finally {
     process.env.NY_OPEN = '1';
     process.env.NY_UNTIL = '2099-01-15';
+  }
+});
+
+test('Shablonlar: tayyorlari toʻliq ulangan (sayt, koʻrinish, namuna, ulashish rasmi)', () => {
+  const root = path.resolve(import.meta.dirname, '..');
+  const has = (...p) => fs.existsSync(path.join(root, ...p));
+  const ready = NY_TEMPLATES.filter((t) => t.ready);
+  assert.ok(ready.length > 0);
+  const korinish = fs.readFileSync(path.join(root, 'panel', 'korinish.js'), 'utf8');
+  const panelVite = fs.readFileSync(path.join(root, 'panel', 'vite.config.js'), 'utf8');
+  for (const t of ready) {
+    assert.ok(has('templates', t.id, 'index.html'), `${t.id}: shablon`);
+    assert.ok(has('clients', t.demo, 'config.json'), `${t.id}: namuna sayt`);
+    assert.deepEqual(validateConfig(JSON.parse(fs.readFileSync(path.join(root, 'clients', t.demo, 'config.json'), 'utf8'))), []);
+    assert.ok(has('panel', `preview-${t.id}.html`) && panelVite.includes(`'preview-${t.id}'`) && korinish.includes(`${t.id}: '${t.id}'`), `${t.id}: botdagi koʻrinish`);
+    assert.ok(has('public', 'images', `og-${t.id}.jpg`), `${t.id}: ulashish rasmi`);
   }
 });

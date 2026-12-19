@@ -209,7 +209,7 @@ export function buildCard(root: HTMLElement, cfg: NyConfig, { title = 'Yangi yil
   return { wrap, card, replay };
 }
 
-function openLightbox(src: string): void {
+export function openLightbox(src: string): void {
   const lb = el('div', 'ny-lightbox');
   lb.setAttribute('role', 'dialog');
   lb.setAttribute('aria-label', 'Surat');

@@ -17,6 +17,7 @@ function html({ template, name }) {
   const bg = path.join(ROOT, 'public', 'images', 'ny', `${t.id}-bg.jpg`);
   const fonts = path.join(ROOT, 'templates', '_ny', 'fonts');
   const hasBg = fs.existsSync(bg);
+  if (t.id === 'tutun' && hasBg) return htmlTutun({ bg, name });
   const big = name ? (name.length > 14 ? 92 : 120) : 96;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face{font-family:K;src:url('${fileUrl(path.join(fonts, 'kalam-700.woff2'))}');unicode-range:U+0000-02BA,U+02BC-FFFF}
@@ -34,6 +35,27 @@ html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#070b1a}
 <div class="tag">🎄 Yangi yil tabrigi</div>
 <div class="txt">${name ? `<div class="name">${esc(name)}</div><div class="sub">Yangi yilingiz bilan! Tabrikni oching ✨</div>` : `<div class="name">Yangi yil tabrigi</div><div class="sub">Yaqiningiz uchun shaxsiy tabrik sayti</div>`}</div>
 </body></html>`;
+}
+
+/** «Tutun yozgan ism»: ism sahnadagidek osmonda, tutun ustida turadi (fonda tutun bor, ism yo'q) */
+function htmlTutun({ bg, name }) {
+  const fonts = path.join(ROOT, 'templates', 'tutun', 'fonts');
+  const f = (n) => fileUrl(path.join(fonts, n));
+  const kiril = /[\u0400-\u04FF]/.test(name);
+  const text = name.replace(/ʻ/g, '‘').replace(/ʼ/g, '’');
+  const top = name ? (kiril ? 'Янги йилингиз муборак,' : 'Yangi yilingiz muborak,') : 'Osmonga yozilgan';
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:I;src:url('${f('ism.woff2')}')}
+@font-face{font-family:K;src:url('${f(/[\u0490-\u04FF]/.test(name) ? 'ism-kiril2.woff2' : 'ism-kiril.woff2')}')}
+@font-face{font-family:S;src:url('${f('sarlavha.woff2')}');unicode-range:U+0000-03FF}
+@font-face{font-family:S;src:url('${f('matn.woff2')}');unicode-range:U+0400-04FF}
+html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#4a3268}
+.bg{position:absolute;inset:0;background:url('${fileUrl(bg)}') center/cover}
+.txt{position:absolute;left:0;right:0;top:34px;height:330px;display:grid;align-content:center;justify-items:center;text-align:center;color:#fff4e3}
+.top{font:46px/1 S,Georgia,serif;color:#ffe7cb}
+.name{display:inline-block;padding:6px 40px 18px;white-space:nowrap;font:210px/1.12 ${kiril ? 'K' : 'I'},cursive;text-shadow:0 0 5px rgba(255,244,227,.55),0 0 26px rgba(255,214,200,.75),0 0 70px rgba(255,190,190,.55)}
+</style></head><body><div class="bg"></div><div class="txt"><div class="top">${top}</div><div class="name">${esc(name ? text : 'Yangi yil tabrigi')}</div></div>
+<script>const n=document.querySelector('.name');document.fonts.ready.then(()=>{const w=n.scrollWidth;if(w>1120)n.style.fontSize=Math.floor(210*1120/w)+'px'})</script></body></html>`;
 }
 
 /** OG rasmni yasash. Xato bo'lsa — tashlaydi (chaqiruvchi o'zi hal qiladi). */

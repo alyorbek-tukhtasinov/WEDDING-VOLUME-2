@@ -2,13 +2,14 @@
 // Brauzerda ham (shablonlar), Node'da ham (bot, API, build) ishlatiladi — DOM ishlatmang.
 //
 // config.json:
-//   { kind: 'newyear', template: 'qorli', recipient: { name, relation }, from, message,
+//   { kind: 'newyear', template: 'tutun', recipient: { name, relation }, from, message,
 //     messageSource: 'bank' | 'custom', bankId?, photos: [fayl], musicTrack: 'ny-…' | 'none',
 //     music?: 'music.mp3' (media/ ichida), event: { date: 'YYYY-01-01', timezone: '+05:00' } }
 
 /** Shablonlar. ready: false — hali tayyor emas (botda ko'rinmaydi). */
 export const NY_TEMPLATES = [
-  { id: 'qorli', title: 'Qorli kecha', emoji: '❄️', demo: 'demo-qorli', ready: true, about: 'qor yogʻadi, archa chiroqlari birin-ketin yonadi, ism qorga iz boʻlib yoziladi' },
+  { id: 'tutun', title: 'Tutun yozgan ism', emoji: '🏔️', demo: 'demo-tutun', ready: true, about: 'uy chirogʻi yonadi, moʻridan chiqqan tutun osmonda ismni yozadi, tabrik yulduzlar orasida chiqadi' },
+  { id: 'qorli', title: 'Qorli kecha', emoji: '❄️', demo: 'demo-qorli', ready: false, about: 'qor yogʻadi, archa chiroqlari birin-ketin yonadi, ism qorga iz boʻlib yoziladi' },
   { id: 'sovga', title: 'Sovgʻa qutisi', emoji: '🎁', demo: 'demo-sovga', ready: false, about: 'lentani torting — quti ochiladi, konfetti va tabrik chiqadi' },
   { id: 'romantik', title: 'Romantik kecha', emoji: '💞', demo: 'demo-romantik', ready: false, about: 'shamlar, yulduzli osmon, suratlar va «Seni sevaman»' },
   { id: 'salyut', title: 'Salyut', emoji: '🎆', demo: 'demo-salyut', ready: false, about: 'salyut uchqunlari ismni osmonga yozadi, 00:00 gacha sanoq' },
