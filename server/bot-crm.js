@@ -19,7 +19,7 @@ import path from 'node:path';
 import { DATA_DIR, listSites, readSite, updateMeta, readLeads, markLeadBlocked, updateLead, promoAmount, STATUS } from './data.js';
 import { wizardStates, stepsLeft, DESIGNS, BDESIGNS } from './bot-wizard.js';
 import { track } from './funnel.js';
-import { tg, adminIds, isAdmin, previewUrl, siteUrlOf, fmtSum, PRICE } from './telegram.js';
+import { tg, adminIds, isAdmin, previewButton, siteUrlOf, fmtSum, PRICE } from './telegram.js';
 import { validateConfig, MONTHS } from '../src/lib/config.js';
 import { findEvent } from '../src/lib/events.js';
 
@@ -84,8 +84,8 @@ function followupMessage(s, stage) {
   const ev = evOf(c);
   const names = D.namesOf(c).replace(/^\s*&\s*|\s*&\s*$/g, '').trim();
   const what = `${ev.icon} ${names ? `<b>${esc(names)}</b> — ` : ''}${esc(ev.title)}${c.event?.date ? ` · ${prettyDate(c.event.date)}` : ''}`;
-  const view = previewUrl(s.slug);
-  const btnView = view ? [{ text: '👀 Taklifnomani ko‘rish', url: view }] : null;
+  const view = previewButton('👀 Taklifnomani ko‘rish', s.slug);
+  const btnView = view ? [view] : null;
   const btnPay = [{ text: stage === 2 && promoAmount(s.meta) ? `💳 ${fmtSum(D.siteTotal(s))} ga to‘lash` : '💳 To‘lov qilish', callback_data: `pay:${s.slug}` }];
   const btnGo = [{ text: '✏️ Davom ettirish', callback_data: `wz:show:${s.slug}` }];
   const kb = (...rows) => ({ reply_markup: { inline_keyboard: rows.filter(Boolean) } });
@@ -390,7 +390,7 @@ async function crmCard(chatId, slug, cb) {
     `📈 Manba: ${esc(s.meta.source || lead.src || 'organik')} · yaratilgan: ${String(s.meta.createdAt || '').slice(0, 10)}\n` +
     `📨 Eslatmalar: ${f.stage ? `${f.stage}/3 (oxirgisi ${String(f.at).slice(0, 16).replace('T', ' ')})` : 'hali yo‘q'}${f.blocked ? ' · 🚫 botni bloklagan' : ''}` +
     (s.meta.status === STATUS.paid ? `\n🔗 ${siteUrlOf(slug)}` : '');
-  const view = s.meta.status === STATUS.paid ? siteUrlOf(slug) : previewUrl(slug);
+  const view = previewButton('👀 Ko‘rish', slug, { paid: s.meta.status === STATUS.paid });
   const rows = [[{ text: '✍️ Xabar yozish', callback_data: `m:w:${o.id}` }]];
   if (f.stage) rows.push([{ text: `📄 Yuborilgan eslatma (${f.sentStage || f.stage}-chi)`, callback_data: `m:t:${slug}` }]);
   if (s.meta.status !== STATUS.paid && s.meta.status !== STATUS.receipt) {
@@ -400,7 +400,7 @@ async function crmCard(chatId, slug, cb) {
       { text: '💳 To‘lov ma’lumoti', callback_data: `m:y:${slug}` },
     ]);
   }
-  if (view) rows.push([{ text: '👀 Ko‘rish', url: view }]);
+  if (view) rows.push([view]);
   rows.push([{ text: '🔙 Orqaga', callback_data: `m:s:${s.meta.status === STATUS.rejected ? 'awaiting' : s.meta.status}:0` }]);
   await show(cb, chatId, text, rows);
 }
@@ -467,9 +467,9 @@ function aksiyaMessage(s, total, until, hours) {
   const what = `${ev.icon} ${names ? `<b>${esc(names)}</b> — ` : ''}${esc(ev.title)}${c.event?.date ? ` · ${prettyDate(c.event.date)}` : ''}`;
   const full = fullTotal(s);
   const ready = !validateConfig(c).length;
-  const view = previewUrl(s.slug);
+  const view = previewButton('👀 Taklifnomani ko‘rish', s.slug);
   const rows = [];
-  if (view) rows.push([{ text: '👀 Taklifnomani ko‘rish', url: view }]);
+  if (view) rows.push([view]);
   rows.push(ready ? [{ text: `💳 ${fmtSum(total)} ga to‘lash`, callback_data: `pay:${s.slug}` }] : [{ text: '✏️ Davom ettirish', callback_data: `wz:show:${s.slug}` }]);
   return [
     `🎁 <b>${hi('siz uchun maxsus taklif!')}</b>\n\n` +

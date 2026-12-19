@@ -112,9 +112,22 @@ export const isAdmin = (id) => adminIds().includes(String(id));
 export const PRICE = () => Number(env('PRICE', '70000').replace(/\D/g, '')) || 70000;
 export const fmtSum = (n) => `${String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} so‘m`;
 
-/** Qoralama (to'lanmagan) taklifnomani ko'rish havolasi — imzo bilan, boshqalar sayt nomini taxmin qilib ocholmaydi */
-export const draftKey = (slug) => crypto.createHmac('sha256', BOT_TOKEN() || 'x').update(`draft:${slug}`).digest('hex').slice(0, 20);
-export const previewUrl = (slug) => (siteDomain() ? `https://boshqaruv.${siteDomain()}/korinish.html?s=${encodeURIComponent(slug)}&k=${draftKey(slug)}` : '');
+/**
+ * Qoralama (to'lanmagan) taklifnomani ko'rish — faqat bot ichida, Mini App tugmasi orqali (web_app).
+ * Havolada kalit yo'q: sahifa Telegram imzosini (initData) yuboradi, server esa faqat sayt egasiga
+ * (yoki adminga) ko'rsatadi. Shu sabab havolani nusxalab boshqalarga tarqatib bo'lmaydi.
+ */
+export const previewUrl = (slug) => (siteDomain() ? `https://boshqaruv.${siteDomain()}/korinish.html?s=${encodeURIComponent(slug)}` : '');
+/** "Ko'rish" tugmasi: to'lanmagan — Mini App (web_app), to'langan — oddiy havola */
+export const previewButton = (text, slug, { paid = false } = {}) => {
+  const url = paid ? siteUrlOf(slug) : previewUrl(slug);
+  if (!url) return null;
+  return paid ? { text, url } : { text, web_app: { url } };
+};
+/** Ko'rish oynasining Telegram imzosi qancha vaqt amal qiladi (daqiqa) */
+export const PREVIEW_TTL = () => Math.max(5, Number(env('PREVIEW_TTL_MIN', '60')) || 60) * 60;
+/** Qoralama suratlari uchun muddatli imzo (rasm manzilini nusxalab ham uzoq ishlatib bo'lmaydi) */
+export const mediaKey = (slug, exp) => crypto.createHmac('sha256', BOT_TOKEN() || 'x').update(`dmedia:${slug}:${exp}`).digest('hex').slice(0, 24);
 
 /** Telegram'dagi faylni (masalan, mijoz yuborgan surat) yuklab olish → Buffer */
 export async function tgDownload(fileId, { maxBytes = 20e6 } = {}) {

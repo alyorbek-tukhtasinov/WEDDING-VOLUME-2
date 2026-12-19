@@ -19,7 +19,7 @@ import { MUSIC_LIBRARY, findTrack } from '../src/lib/music.js';
 import { suggestProgramPreset, buildProgram } from '../src/lib/presets.js';
 import { defaultConfig, addDays } from '../src/lib/starter.js';
 import { birthdayConfig, cleanBirthday } from '../panel/birthday.js';
-import { verifyInitData, BOT_TOKEN, PRICE, VIDEO_PRICE, siteUrlOf, siteDomain, draftKey } from './telegram.js';
+import { verifyInitData, BOT_TOKEN, PRICE, VIDEO_PRICE, siteUrlOf, siteDomain, mediaKey, isAdmin, PREVIEW_TTL } from './telegram.js';
 import { readSite, writeSite, sitesOf, removeSite, enqueue, STATUS, mediaFiles, isSlug, leadSource } from './data.js';
 import { takenSlugs } from './panel.js';
 import { findSlot, getField, setField, usedMedia } from '../src/lib/photo-slots.js';
@@ -468,18 +468,24 @@ function remove(user, body) {
   return { slug: s.slug };
 }
 
-/** Qoralamani ko'rish (bot yuborgan imzoli havola: korinish.html?s=…&k=…) — Telegram kirishisiz. */
-function draftPreview(url) {
+const sameKey = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+/**
+ * Qoralamani ko'rish (korinish.html?s=…) — faqat bot ichidagi Mini App tugmasi orqali: Telegram imzosi
+ * (X-Telegram-Init-Data, PREVIEW_TTL ichida) va foydalanuvchi — sayt egasi yoki admin. Havolani nusxalab
+ * boshqaga yuborsa ham ochilmaydi (to'lovsiz tarqatishning oldini olish).
+ */
+function draftPreview(url, initData) {
   const slug = url.searchParams.get('s') || '';
-  const key = url.searchParams.get('k') || '';
-  const want = isSlug(slug) ? draftKey(slug) : '';
-  if (!want || key.length !== want.length || !crypto.timingSafeEqual(Buffer.from(key), Buffer.from(want))) throw new UserError('not_found', 'Havola eskirgan yoki noto‘g‘ri');
-  const s = readSite(slug);
-  if (!s) throw new UserError('not_found', 'Taklifnoma topilmadi');
+  const auth = verifyInitData(initData, BOT_TOKEN(), PREVIEW_TTL());
+  if (!auth) throw new UserError('unauthorized', 'Taklifnomani faqat Telegram botimiz ichida, «👀 Ko‘rib chiqish» tugmasi orqali ko‘rish mumkin.');
+  const s = isSlug(slug) ? readSite(slug) : null;
+  if (!s || (String(s.meta.owner?.id) !== String(auth.user.id) && !isAdmin(auth.user.id))) throw new UserError('not_found', 'Taklifnoma topilmadi');
   // To'lanmagan bo'lsa — "NAMUNA" belgisi bilan
   const config = { ...s.config, watermark: s.meta.status !== STATUS.paid };
   delete config.paused;
-  const mediaBase = `/api/panel/app/dmedia?s=${encodeURIComponent(slug)}&k=${draftKey(slug)}&f=`;
+  const exp = Math.floor(Date.now() / 1000) + 3 * 3600;
+  const mediaBase = `/api/panel/app/dmedia?s=${encodeURIComponent(slug)}&e=${exp}&k=${mediaKey(slug, exp)}&f=`;
   return { slug, template: config.template || 'volume2', config, mediaBase, paid: s.meta.status === STATUS.paid, url: s.meta.status === STATUS.paid ? siteUrlOf(slug) : '' };
 }
 
@@ -488,8 +494,9 @@ function draftMedia(url, res) {
   const slug = url.searchParams.get('s') || '';
   const key = url.searchParams.get('k') || '';
   const name = url.searchParams.get('f') || '';
-  const want = isSlug(slug) ? draftKey(slug) : '';
-  if (!want || key.length !== want.length || !crypto.timingSafeEqual(Buffer.from(key), Buffer.from(want)) || !/^[\w.-]{1,120}$/.test(name)) throw new UserError('not_found', 'Topilmadi');
+  const exp = Number(url.searchParams.get('e')) || 0;
+  const fresh = exp > Date.now() / 1000;
+  if (!isSlug(slug) || !fresh || !sameKey(key, mediaKey(slug, exp)) || !/^[\w.-]{1,120}$/.test(name)) throw new UserError('not_found', 'Topilmadi');
   const file = path.join(mediaDirOf(slug), name);
   if (!fs.existsSync(file)) throw new UserError('not_found', 'Topilmadi');
   res.statusCode = 200;
@@ -509,9 +516,9 @@ export async function appHandler(req, res, name) {
   }
   if (req.method === 'GET' && name === 'draft') {
     try {
-      return send(res, 200, { ok: true, ...draftPreview(new URL(req.url, 'http://localhost')) });
+      return send(res, 200, { ok: true, ...draftPreview(new URL(req.url, 'http://localhost'), String(req.headers['x-telegram-init-data'] || '')) });
     } catch (err) {
-      return send(res, 404, { ok: false, error: 'not_found', message: err.message });
+      return send(res, err.code === 'unauthorized' ? 401 : 404, { ok: false, error: err.code || 'not_found', message: err.message });
     }
   }
   const auth = verifyInitData(String(req.headers['x-telegram-init-data'] || ''));

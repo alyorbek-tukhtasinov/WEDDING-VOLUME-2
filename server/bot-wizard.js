@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR, ROOT, readSite, STATUS, promoAmount } from './data.js';
 import { MUSIC_LIBRARY, findTrack } from '../src/lib/music.js';
-import { tg, tgUpload, tgDownload, previewUrl, siteUrlOf, siteDomain, fmtSum, PRICE } from './telegram.js';
+import { tg, tgUpload, tgDownload, previewButton, siteUrlOf, siteDomain, fmtSum, PRICE } from './telegram.js';
 import { save, saveBirthday, saveBotPhoto, APP_TEMPLATES, BDAY_TEMPLATES, BDAY_SLOTS, MAX_BDAY_PHOTOS } from './app-api.js';
 import { EVENTS, findEvent } from '../src/lib/events.js';
 import { parseMapInput, googleLink, yandexLink } from '../src/lib/maps.js';
@@ -611,9 +611,9 @@ export async function showSummary(chatId, user, slug, title = '') {
     const promo = promoAmount(s.meta);
     if (promo) lines.push(`🔥 Sizga maxsus chegirma: <b>−${fmtSum(promo)}</b>${s.meta.promo.locked ? '' : ' (24 soat)'}`);
   }
-  const view = paid ? siteUrlOf(slug) : previewUrl(slug);
+  const view = previewButton(paid ? '🌐 Saytni ochish' : '👀 Ko‘rib chiqish', slug, { paid });
   const rows = [];
-  if (view) rows.push([{ text: paid ? '🌐 Saytni ochish' : '👀 Ko‘rib chiqish', url: view }]);
+  if (view) rows.push([view]);
   rows.push([{ text: '✏️ O‘zgartirish', callback_data: `wz:menu:${slug}` }]);
   if (!paid && s.meta.status !== STATUS.receipt) rows.push([{ text: '💳 To‘lov qilish', callback_data: `pay:${slug}` }]);
   return send(chatId, lines.join('\n').trim(), kb(rows));

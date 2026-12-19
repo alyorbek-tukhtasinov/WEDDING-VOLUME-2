@@ -102,19 +102,28 @@ test('Reklama havolasi → dizayn → savollar → ko‘rinish → to‘lov → 
   const summary = last();
   assert.match(summary.text, /tayyor/);
   assert.match(summary.text, /Xarita: manzil bo‘yicha/);
-  const view = summary.reply_markup.inline_keyboard.flat().find((b) => b.url)?.url;
-  assert.match(view, /^https:\/\/boshqaruv\.documen\.uz\/korinish\.html\?s=jasur-madina&k=[0-9a-f]{20}$/);
+  const btns = summary.reply_markup.inline_keyboard.flat();
+  assert.ok(!btns.some((b) => b.url?.includes('korinish')), 'qoralama havolasi oddiy URL bo‘lib berilmaydi');
+  const view = btns.find((b) => b.web_app)?.web_app.url;
+  assert.equal(view, 'https://boshqaruv.documen.uz/korinish.html?s=jasur-madina');
 
-  // 3) Ko'rinish havolasi: imzo to'g'ri bo'lsa — config (NAMUNA bilan), aks holda 404
-  const call = async (u) => {
+  // 3) Ko'rinish: faqat Telegram ichida (imzo) va faqat egasi/admin — config (NAMUNA bilan)
+  const { signInitData } = await import('../server/telegram.js');
+  const call = async (u, initData = '') => {
     const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = JSON.parse(b); } };
-    await appHandler({ method: 'GET', url: u, headers: {} }, res, 'draft');
+    await appHandler({ method: 'GET', url: u, headers: initData ? { 'x-telegram-init-data': initData } : {} }, res, 'draft');
     return res;
   };
-  const ok = await call(`/api/panel/app/draft${new URL(view).search}`);
+  const draftUrl = `/api/panel/app/draft${new URL(view).search}`;
+  const ok = await call(draftUrl, signInitData(USER));
   assert.equal(ok.statusCode, 200);
   assert.equal(ok.body.config.watermark, true);
-  assert.equal((await call('/api/panel/app/draft?s=jasur-madina&k=00000000000000000000')).statusCode, 404);
+  assert.equal((await call(draftUrl, signInitData({ id: ADMIN, first_name: 'Admin' }))).statusCode, 200, 'admin ko‘ra oladi');
+  // Havolani nusxalab tarqatsa: imzosiz, begona foydalanuvchi yoki eskirgan imzo — ochilmaydi
+  assert.equal((await call(draftUrl)).statusCode, 401);
+  assert.equal((await call(`${draftUrl}&k=00000000000000000000`)).statusCode, 401);
+  assert.equal((await call(draftUrl, signInitData({ id: 777, first_name: 'Begona' }))).statusCode, 404);
+  assert.equal((await call(draftUrl, signInitData(USER, undefined, Math.floor(Date.now() / 1000) - 2 * 3600))).statusCode, 401);
 
   // 4a) Xarita va oila nomi — «✏️ O'zgartirish» orqali
   await onUpdate(cb(`wz:edit:${s.slug}:map`));
@@ -260,9 +269,10 @@ test('Tug‘ilgan kun: sehrli tort — suratlar chatga yuboriladi, ko‘rinishda
   assert.match(last().text, /Suratlar: 3/);
 
   // Ko'rinish sahifasi suratni imzo bilan oladi
-  const view = last().reply_markup.inline_keyboard.flat().find((b) => b.url).url;
+  const view = last().reply_markup.inline_keyboard.flat().find((b) => b.web_app).web_app.url;
+  const { signInitData } = await import('../server/telegram.js');
   const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = JSON.parse(b); } };
-  await appHandler({ method: 'GET', url: `/api/panel/app/draft${new URL(view).search}`, headers: {} }, res, 'draft');
+  await appHandler({ method: 'GET', url: `/api/panel/app/draft${new URL(view).search}`, headers: { 'x-telegram-init-data': signInitData(U) } }, res, 'draft');
   assert.ok(res.body.mediaBase.includes('dmedia'));
   const img = await new Promise((resolve) => {
     const chunks = [];

@@ -1,14 +1,21 @@
-// Bot yuborgan havola (boshqaruv.<domen>/korinish.html?s=<nom>&k=<imzo>): mijoz o'z qoralamasini
-// "NAMUNA" belgisi bilan ko'radi. Sayt yig'ilmaydi — shablonning jonli ko'rinish sahifasi (preview-*.html) ishlatiladi.
+// Botdagi «👀 Ko'rib chiqish» Mini App tugmasi (boshqaruv.<domen>/korinish.html?s=<nom>): mijoz o'z qoralamasini
+// "NAMUNA" belgisi bilan ko'radi. Faqat Telegram ichida ochiladi — server Telegram imzosini va egasini tekshiradi. Sayt yig'ilmaydi — shablonning jonli ko'rinish sahifasi (preview-*.html) ishlatiladi.
 const PREVIEW = { volume5: 'volume5', volume3: 'volume3', volume4: 'volume3', osmon: 'osmon', volume2: 'v2', suzani: 'suzani', bulut: 'bulut', kitob: 'kitob', yz: 'yz', klassik: 'klassik', tort: 'tort', sevgi: 'sevgi', yulduz: 'yulduz' };
 
 const msg = document.getElementById('msg');
 const q = new URLSearchParams(location.search);
 
 async function main() {
+  const tg = window.Telegram?.WebApp;
+  tg?.ready?.();
+  tg?.expand?.();
+  if (!tg?.initData) {
+    msg.textContent = 'Taklifnomani faqat Telegram botimiz ichida, «👀 Ko‘rib chiqish» tugmasi orqali ko‘rish mumkin.';
+    return;
+  }
   let data;
   try {
-    const r = await fetch(`/api/panel/app/draft?s=${encodeURIComponent(q.get('s') || '')}&k=${encodeURIComponent(q.get('k') || '')}`, { cache: 'no-store' });
+    const r = await fetch(`/api/panel/app/draft?s=${encodeURIComponent(q.get('s') || '')}`, { cache: 'no-store', headers: { 'X-Telegram-Init-Data': tg.initData } });
     data = await r.json();
   } catch {
     msg.textContent = 'Internet aloqasini tekshirib, sahifani yangilang.';
