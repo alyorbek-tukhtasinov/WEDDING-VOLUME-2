@@ -1,0 +1,74 @@
+/* Yangi yil tabriklari — umumiy shriftlar va interfeys (har shablon o'z ranglarini :root da beradi) */
+
+/* ʻ va ʼ belgilari yo'q shriftlarda bu ikki belgi Onest'dan olinadi (unicode-range) */
+@font-face { font-family: 'Bricolage Grotesque'; src: url('./fonts/bricolage.woff2') format('woff2'); font-weight: 600 800; font-display: swap; unicode-range: U+0000-02BA, U+02BD-FFFF; }
+@font-face { font-family: 'Bricolage Grotesque'; src: url('./fonts/onest.woff2') format('woff2'); font-weight: 600 800; font-display: swap; unicode-range: U+02BB-02BC; }
+@font-face { font-family: 'Onest'; src: url('./fonts/onest.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Kalam'; src: url('./fonts/kalam-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-02BA, U+02BC-FFFF; }
+@font-face { font-family: 'Kalam'; src: url('./fonts/kalam-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-02BA, U+02BC-FFFF; }
+@font-face { font-family: 'Kalam'; src: url('./fonts/onest.woff2') format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+02BB; }
+@font-face { font-family: 'Big Shoulders Stencil Display'; src: url('./fonts/bigshoulders-stencil.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+:root {
+  --ny-bg: #070b1a;
+  --ny-ink: #f4f7ff;
+  --ny-muted: #c3cde6;
+  --ny-accent: #ffd27a;
+  --ny-card: rgba(10, 16, 38, 0.78);
+  --ny-line: rgba(255, 255, 255, 0.16);
+  --ny-display: 'Bricolage Grotesque', 'Onest', system-ui, sans-serif;
+  --ny-body: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ny-hand: 'Kalam', 'Onest', cursive;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--ny-bg); color: var(--ny-ink); font-family: var(--ny-body); -webkit-tap-highlight-color: transparent; }
+body { overflow: hidden; overscroll-behavior: none; }
+button { font: inherit; color: inherit; }
+
+.ny-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+/* Kirish: "Sizga tabrik bor" */
+.ny-intro { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; text-align: center; background: radial-gradient(120% 80% at 50% 40%, rgba(40, 60, 120, 0.55), rgba(5, 8, 20, 0.96) 70%); transition: opacity 0.9s ease, visibility 0.9s; }
+.ny-intro.is-gone { opacity: 0; visibility: hidden; }
+.ny-intro__box { max-width: 26rem; }
+.ny-intro__kicker { margin: 0 0 0.5rem; font-size: 0.95rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ny-muted); }
+.ny-intro__name { margin: 0 0 0.75rem; font: 700 clamp(2.4rem, 11vw, 3.6rem)/1.05 var(--ny-hand); color: var(--ny-ink); text-wrap: balance; overflow-wrap: anywhere; }
+.ny-intro__text { margin: 0 0 1.75rem; font-size: 1.05rem; line-height: 1.5; color: var(--ny-muted); }
+.ny-btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0.8rem 1.6rem; border: 0; border-radius: 999px; background: var(--ny-accent); color: #1a1406; font-weight: 700; font-size: 1.05rem; cursor: pointer; box-shadow: 0 10px 30px rgba(255, 196, 90, 0.35); }
+.ny-btn:focus-visible, .ny-icon:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* Yuqori o'ng burchak: ovoz va qayta ko'rish */
+.ny-tools { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 15; display: flex; gap: 8px; }
+.ny-icon { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--ny-line); border-radius: 50%; background: rgba(8, 12, 30, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); cursor: pointer; font-size: 1.1rem; }
+.ny-icon[hidden] { display: none; }
+
+/* Tabrik kartasi */
+.ny-card-wrap { position: fixed; inset: 0; z-index: 10; overflow-y: auto; -webkit-overflow-scrolling: touch; pointer-events: none; }
+.ny-card-wrap.is-on { pointer-events: auto; }
+.ny-card-spacer { height: 64vh; height: 64svh; }
+.ny-card { pointer-events: auto; width: min(34rem, calc(100% - 32px)); margin: 0 auto calc(24px + env(safe-area-inset-bottom, 0px)); padding: 1.6rem 1.4rem 1.4rem; border: 1px solid var(--ny-line); border-radius: 22px; background: var(--ny-card); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); opacity: 0; transform: translateY(40px); }
+.ny-card__title { margin: 0 0 0.25rem; font: 800 clamp(1.7rem, 7vw, 2.3rem)/1.08 var(--ny-display); letter-spacing: -0.01em; }
+.ny-card__to { margin: 0 0 1rem; font: 700 1.5rem/1.2 var(--ny-hand); color: var(--ny-accent); overflow-wrap: anywhere; }
+.ny-card__msg { margin: 0; font-size: 1.06rem; line-height: 1.62; white-space: pre-line; overflow-wrap: anywhere; }
+.ny-card__from { margin: 1.1rem 0 0; text-align: right; font: 700 1.25rem/1.3 var(--ny-hand); color: var(--ny-ink); overflow-wrap: anywhere; }
+.ny-photos { display: flex; gap: 12px; margin: 1.3rem -1.4rem 0; padding: 4px 1.4rem 10px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.ny-photo { flex: 0 0 auto; width: 9.5rem; padding: 8px 8px 22px; border: 0; background: #fbfaf6; border-radius: 4px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); scroll-snap-align: center; cursor: zoom-in; transform: rotate(var(--r, -2deg)); }
+.ny-photo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 2px; background: #ddd; }
+.ny-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 1.3rem; }
+.ny-ghost { min-height: 44px; padding: 0.6rem 1.1rem; border: 1px solid var(--ny-line); border-radius: 999px; background: transparent; cursor: pointer; }
+
+.ny-lightbox { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.9); }
+.ny-lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+
+.ny-debug { position: fixed; left: 8px; bottom: 8px; z-index: 40; padding: 6px 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.7); color: #9f9; font: 12px/1.35 ui-monospace, monospace; white-space: pre; pointer-events: none; }
+
+/* WebGL ham ishlamasa — CSS qor */
+.ny-fallback { position: fixed; inset: 0; background: radial-gradient(120% 70% at 50% 0%, #1b2b5c, #070b1a 70%); overflow: hidden; }
+.ny-fallback i { position: absolute; top: -10px; width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: 0.8; animation: ny-fall linear infinite; }
+@keyframes ny-fall { to { transform: translateY(110vh); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-intro { transition: none; }
+  .ny-fallback i { animation: none; }
+}

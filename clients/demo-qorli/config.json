@@ -1,0 +1,13 @@
+{
+  "kind": "newyear",
+  "template": "qorli",
+  "demo": true,
+  "recipient": { "name": "Madina", "relation": "sevgilim" },
+  "from": "Doim yoningdagi Jasur",
+  "message": "Madina, bilasanmi, birinchi qor yogʻganda nima tilagan edim? Yonimda sen boʻlishingni. Mana, tilagim ijobat boʻldi. Yangi yil kirib kelyapti va men uni seni oʻylab kutib olyapman. Kelgusi yil ham qoʻlingni qoʻyib yubormayman, har bir sovuq kunda seni isitadigan inson boʻlaman. Yangi yiling muborak, jonim! ❄️",
+  "messageSource": "bank",
+  "bankId": "sevgilim-01",
+  "photos": [],
+  "musicTrack": "none",
+  "event": { "date": "2027-01-01", "timezone": "+05:00" }
+}

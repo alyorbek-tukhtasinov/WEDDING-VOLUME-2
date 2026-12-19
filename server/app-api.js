@@ -19,7 +19,9 @@ import { MUSIC_LIBRARY, findTrack } from '../src/lib/music.js';
 import { suggestProgramPreset, buildProgram } from '../src/lib/presets.js';
 import { defaultConfig, addDays } from '../src/lib/starter.js';
 import { birthdayConfig, cleanBirthday } from '../panel/birthday.js';
-import { verifyInitData, BOT_TOKEN, PRICE, VIDEO_PRICE, siteUrlOf, siteDomain, mediaKey, isAdmin, PREVIEW_TTL } from './telegram.js';
+import { verifyInitData, BOT_TOKEN, PRICE, NY_PRICE, VIDEO_PRICE, siteUrlOf, siteDomain, mediaKey, isAdmin, PREVIEW_TTL } from './telegram.js';
+import { NY_IDS, NY_LIMITS, RELATION_IDS, cleanText, charCount, parseRecipientName, newYearDate, isNewYear } from '../src/lib/newyear.js';
+import { findNyTrack, nyTrackPath, NY_AUDIO } from './ny-music.js';
 import { readSite, writeSite, sitesOf, removeSite, enqueue, STATUS, mediaFiles, isSlug, leadSource } from './data.js';
 import { takenSlugs } from './panel.js';
 import { findSlot, getField, setField, usedMedia } from '../src/lib/photo-slots.js';
@@ -311,6 +313,133 @@ export async function saveBirthday(user, { slug, input = {} }) {
   return { slug, status: meta.status, errors };
 }
 
+/* ------------------------------- Yangi yil tabrigi ------------------------------- */
+let sharpMod = null;
+const loadSharp = async () => (sharpMod ||= (await import('sharp')).default);
+
+/**
+ * Tabrik surati: WebP ga siqiladi (eng uzun tomoni 1600 px), EXIF burilishi qo'llanadi va barcha
+ * metadata (EXIF, GPS) olib tashlanadi. Fayl nomi "n-…webp".
+ */
+export async function saveNyPhoto(slug, buf) {
+  if (!buf?.length || !sniffImage(buf)) throw new UserError('bad_media', 'Faqat JPG, PNG yoki WEBP surat');
+  if (buf.length > MAX_UPLOAD * 2) throw new UserError('too_large', 'Surat juda katta (16 MB gacha)');
+  const sharp = await loadSharp();
+  let out;
+  try {
+    out = await sharp(buf, { limitInputPixels: 50e6, failOn: 'error' })
+      .rotate()
+      .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 80, effort: 4 })
+      .toBuffer();
+  } catch {
+    throw new UserError('bad_media', 'Suratni ochib boʻlmadi — boshqa surat yuboring');
+  }
+  const name = `n-${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}.webp`;
+  fs.mkdirSync(mediaDirOf(slug), { recursive: true });
+  fs.writeFileSync(path.join(mediaDirOf(slug), name), out);
+  return name;
+}
+
+/** Taxmin qilib bo'lmaydigan manzil: <ism>-<6 belgi> (masalan madina-q7k2xm) */
+export async function nySlug(name, taken = null) {
+  const t = taken || (await takenSlugs());
+  const base = toSlug(name).slice(0, 30) || 'tabrik';
+  for (let i = 0; i < 20; i++) {
+    const s = `${base}-${crypto.randomBytes(4).readUInt32BE(0).toString(36).padStart(6, '0').slice(-6)}`;
+    if (!t[s] && !fs.existsSync(siteDir(s))) return s;
+  }
+  throw new UserError('slug', 'Manzil yaratib boʻlmadi, qayta urinib koʻring');
+}
+
+/**
+ * Yangi yil tabrigini saqlash (bot suhbati). input: { template, relation, name, from, message, messageSource,
+ * bankId, photos?: [fayl], musicTrack? } — faqat berilgan maydonlar o'zgaradi.
+ */
+export async function saveNewYear(user, { slug, input = {} }) {
+  let current;
+  let isNew = false;
+  if (slug) {
+    current = ownSite(user, slug);
+    if (!isNewYear(current.config)) throw new UserError('bad_request', 'Bu Yangi yil tabrigi emas');
+  } else {
+    isNew = true;
+    const open = sitesOf(user.id).filter((x) => x.meta.status !== STATUS.paid);
+    if (open.length >= MAX_DRAFTS) throw new UserError('limit', `Bir vaqtda ${MAX_DRAFTS} tadan ortiq tugallanmagan sayt ochib boʻlmaydi. Avvalgilarini yakunlang yoki oʻchiring.`);
+    current = {
+      config: { kind: 'newyear', template: 'qorli', recipient: { name: '', relation: 'dost' }, from: '', message: '', messageSource: 'bank', photos: [], musicTrack: 'none', event: { date: newYearDate(), timezone: '+05:00' } },
+      meta: null,
+    };
+  }
+  const c = structuredClone(current.config);
+  const paid = current.meta?.status === STATUS.paid;
+  if (NY_IDS.includes(input.template)) c.template = input.template;
+  if (RELATION_IDS.includes(input.relation)) c.recipient = { ...c.recipient, relation: input.relation };
+  if ('name' in input) {
+    const n = parseRecipientName(input.name);
+    if (!n) throw new UserError('bad_name', `Ism 2–${NY_LIMITS.name} harf boʻlsin, raqamsiz`);
+    c.recipient = { ...c.recipient, name: n };
+  }
+  if ('from' in input) {
+    const f = cleanText(input.from);
+    if (charCount(f) > NY_LIMITS.from) throw new UserError('too_long', `«Kimdan» ${NY_LIMITS.from} belgigacha boʻlsin`);
+    c.from = f;
+  }
+  if ('message' in input) {
+    const m = cleanText(input.message, { multiline: true });
+    if (!m) throw new UserError('empty', 'Tabrik matni boʻsh');
+    if (input.messageSource !== 'bank' && charCount(m) > NY_LIMITS.message) throw new UserError('too_long', `Tabrik ${NY_LIMITS.message} belgigacha boʻlsin`);
+    c.message = m;
+    c.messageSource = input.messageSource === 'bank' ? 'bank' : 'custom';
+    if (c.messageSource === 'bank' && /^[\w-]{1,40}$/.test(input.bankId || '')) c.bankId = input.bankId;
+    else delete c.bankId;
+  }
+  if (Array.isArray(input.photos)) c.photos = input.photos.filter((n) => typeof n === 'string' && /^n-[\w.-]+$/.test(n)).slice(0, NY_LIMITS.photos);
+  if ('musicTrack' in input) {
+    if (input.musicTrack === 'none') {
+      c.musicTrack = 'none';
+      delete c.music;
+    } else {
+      const t = findNyTrack(input.musicTrack);
+      if (!t) throw new UserError('bad_music', 'Bu qoʻshiq roʻyxatda yoʻq');
+      c.musicTrack = t.id;
+      c.musicTitle = t.title;
+      c.music = `music${path.extname(t.file)}`;
+    }
+  }
+  if (isNew) slug = await nySlug(c.recipient.name || 'tabrik');
+  // Tanlangan trek sayt media papkasiga (hardlink — diskda qo'shimcha joy olmaydi)
+  if ('musicTrack' in input && c.music) {
+    const t = findNyTrack(c.musicTrack);
+    const dir = mediaDirOf(slug);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const n of fs.readdirSync(dir)) if (/^music\./.test(n)) fs.rmSync(path.join(dir, n), { force: true });
+    try {
+      fs.linkSync(nyTrackPath(t), path.join(dir, c.music));
+    } catch {
+      fs.copyFileSync(nyTrackPath(t), path.join(dir, c.music));
+    }
+  }
+  const errors = validateConfig(c, mediaFiles(slug));
+  if (!isNew && current.meta?.status !== STATUS.draft && errors.length) throw new UserError('incomplete', `Saqlab boʻlmadi: ${errors[0]}`);
+  const meta = current.meta || {
+    owner: { id: user.id, name: [user.first_name, user.last_name].filter(Boolean).join(' '), username: user.username || '' },
+    status: STATUS.draft,
+    createdAt: new Date().toISOString(),
+    price: NY_PRICE(),
+    kind: 'newyear',
+    noDiscount: true,
+    source: leadSource(user.id) || 'organik',
+  };
+  writeSite(slug, { config: c, meta });
+  // Ishlatilmay qolgan suratlar
+  const used = new Set([...(c.photos || []), c.music].filter(Boolean));
+  const dir = mediaDirOf(slug);
+  for (const n of fs.existsSync(dir) ? fs.readdirSync(dir) : []) if ((n.startsWith('n-') || /^music\./.test(n)) && !used.has(n) && !(input.keepFiles || []).includes(n)) fs.rmSync(path.join(dir, n), { force: true });
+  if (paid) enqueue({ type: 'build', slug, reason: 'edit' });
+  return { slug, status: meta.status, errors };
+}
+
 /** Saqlash (Mini App va bot suhbati — bir xil qoidalar). */
 export async function save(user, body) {
   const input = body?.config;
@@ -393,7 +522,7 @@ function orderVideo(user, body) {
 
 /* ------------------------------- Rasmlar ------------------------------- */
 const mediaDirOf = (slug) => path.join(siteDir(slug), 'media');
-const IMG = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+const IMG = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', ...NY_AUDIO };
 function sniffImage(buf) {
   const hex = buf.subarray(0, 12).toString('hex');
   if (hex.startsWith('ffd8ff')) return 'jpg';

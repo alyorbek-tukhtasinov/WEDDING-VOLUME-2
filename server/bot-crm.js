@@ -21,6 +21,7 @@ import { wizardStates, stepsLeft, DESIGNS, BDESIGNS } from './bot-wizard.js';
 import { track } from './funnel.js';
 import { tg, adminIds, isAdmin, previewButton, siteUrlOf, fmtSum, PRICE } from './telegram.js';
 import { validateConfig, MONTHS } from '../src/lib/config.js';
+import { isNewYear } from '../src/lib/newyear.js';
 import { findEvent } from '../src/lib/events.js';
 
 const env = (k, d = '') => (process.env[k] || d).trim();
@@ -46,7 +47,7 @@ const firstName = (owner) => {
   const w = String(owner?.name || '').normalize('NFKC').split(/[^\p{L}]+/u).find((x) => x.length >= 3) || '';
   return w.length <= 20 ? w.charAt(0).toUpperCase() + w.slice(1) : '';
 };
-const evOf = (c) => (c.person ? { icon: '🎂', title: 'Tug‘ilgan kun' } : findEvent(c.eventType));
+const evOf = (c) => (isNewYear(c) ? { icon: '🎄', title: 'Yangi yil tabrigi' } : c.person ? { icon: '🎂', title: 'Tug‘ilgan kun' } : findEvent(c.eventType));
 const prettyDate = (iso) => {
   const [y, m, d] = String(iso || '').split('-').map(Number);
   return y ? `${d}-${MONTHS[m - 1]} ${y}` : '';
@@ -58,6 +59,7 @@ const daysLeft = (c) => {
 const urgency = (c) => {
   const n = daysLeft(c);
   if (!n || n < 1) return '';
+  if (isNewYear(c)) return n <= 14 ? `\n⏳ Yangi yilga <b>${n} kun</b> qoldi — tabrikni oldindan yuborsangiz, bayram kayfiyati ertaroq boshlanadi 🎄` : '';
   const what = c.person ? 'Bayramingizga' : 'To‘yingizga';
   if (n <= 21) return `\n⏳ ${what} <b>${n} kun</b> qoldi — mehmonlar rejalarini oldindan tuzishadi, taklifnomani ertaroq yuborgan ma’qul.`;
   return `\n📅 ${what} ${n} kun qoldi — taklifnomani erta yuborsangiz, mehmonlar o‘sha kunni band qilib qo‘yishadi.`;
@@ -88,6 +90,17 @@ function followupMessage(s, stage) {
   const btnView = view ? [view] : null;
   const btnPay = [{ text: stage === 2 && promoAmount(s.meta) ? `💳 ${fmtSum(D.siteTotal(s))} ga to‘lash` : '💳 To‘lov qilish', callback_data: `pay:${s.slug}` }];
   const btnGo = [{ text: '✏️ Davom ettirish', callback_data: `wz:show:${s.slug}` }];
+  // Yangi yil tabrigi: chegirmasiz, o'z matni bilan
+  if (isNewYear(c)) {
+    const nyView = previewButton('👀 Tabrikni koʻrish', s.slug);
+    const nyKb = { reply_markup: { inline_keyboard: [nyView ? [nyView] : null, ready ? [{ text: '💳 Toʻlov qilish', callback_data: `pay:${s.slug}` }] : btnGo].filter(Boolean) } };
+    if (stage === 1)
+      return [
+        `🎄 <b>${hi('tabrigingiz tayyor turibdi')}!</b>\n\n${what}\n\nToʻlovdan keyin havola <b>1 daqiqada</b> keladi — uni yaqiningizga yuborasiz va u ochganda tabrik jonlanadi ✨` + urgency(c),
+        nyKb,
+      ];
+    return [`🤍 <b>${hi('tabrigingiz hali ham kutyapti')}</b>\n\n${what}\n\nSavol yoki istak boʻlsa — shu yerga yozing, admin javob beradi.` + urgency(c), nyKb];
+  }
   const kb = (...rows) => ({ reply_markup: { inline_keyboard: rows.filter(Boolean) } });
 
   if (stage === 1) {
@@ -132,7 +145,7 @@ function followupMessage(s, stage) {
 
 /** Eslatma yuborish (stage: 1–3). Chegirma bosqichida chegirma shu yerda beriladi. */
 async function sendFollowup(s, stage, { manual = false } = {}) {
-  if (stage === 2 && PROMO() && !promoAmount(s.meta)) {
+  if (stage === 2 && PROMO() && !promoAmount(s.meta) && !s.meta.noDiscount) {
     updateMeta(s.slug, (m) => ({ ...m, promo: { amount: PROMO(), until: new Date(Date.now() + 24 * HOUR).toISOString(), by: manual ? 'admin' : 'eslatma' } }));
     s = readSite(s.slug);
   }
@@ -448,7 +461,7 @@ function aksiyaTargets(price, seg = 'all', now = Date.now()) {
   const latest = new Map();
   for (const s of all) {
     const id = String(s.meta.owner?.id || '');
-    if (!id || isAdmin(id) || done.has(id) || leads[id]?.blocked || s.meta.followup?.blocked) continue;
+    if (!id || isAdmin(id) || done.has(id) || leads[id]?.blocked || s.meta.followup?.blocked || s.meta.noDiscount) continue;
     if (!AKSIYA_STATUS.all.includes(s.meta.status)) continue;
     if (s.config.event?.date && s.config.event.date < today) continue;
     const prev = latest.get(id);
@@ -615,6 +628,7 @@ export async function onCrmCallback(cb) {
     const s = readSite(a);
     if (!s || !isUnpaid(s)) return (await answer('Bu taklifnomaga eslatma kerak emas', true)), true;
     if (act === 'p' && promoAmount(s.meta)) return (await answer('Chegirma allaqachon berilgan', true)), true;
+    if (act === 'p' && s.meta.noDiscount) return (await answer('Yangi yil tabriklariga chegirma berilmaydi', true)), true;
     const stage = act === 'p' ? 2 : Math.min(3, (s.meta.followup?.stage || 0) + 1);
     if (act === 'p' && !PROMO()) updateMeta(a, (m) => ({ ...m, promo: { amount: 10000, until: new Date(Date.now() + 24 * HOUR).toISOString(), by: 'admin' } }));
     const r = await sendFollowup(readSite(a), stage, { manual: true });

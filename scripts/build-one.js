@@ -14,7 +14,7 @@ function arg(name) {
   return i > -1 ? process.argv[i + 1] : undefined;
 }
 
-export function buildOne(slug, { domain = (arg('domain') || process.env.SITE_DOMAIN || '').trim().toLowerCase(), log = console.log } = {}) {
+export async function buildOne(slug, { domain = (arg('domain') || process.env.SITE_DOMAIN || '').trim().toLowerCase(), log = console.log } = {}) {
   const site = readSite(slug);
   if (!site) throw new Error(`"${slug}" topilmadi (${DATA_DIR()})`);
   if (site.meta.status !== STATUS.paid) throw new Error(`"${slug}" hali to'lanmagan — yig'ilmaydi`);
@@ -29,6 +29,19 @@ export function buildOne(slug, { domain = (arg('domain') || process.env.SITE_DOM
     fs.copyFileSync(path.join(ROOT, 'public', 'favicon.ico'), path.join(tmp, 'favicon.ico'));
     fs.writeFileSync(path.join(tmp, '.paused'), '');
   } else {
+    // Yangi yil tabrigi: havola ulashilganda chiqadigan rasm (ism bilan). Yasalmasa — shablonning umumiy rasmi.
+    if (site.config.kind === 'newyear') {
+      const og = path.join(siteDir(slug), 'media', 'og.jpg');
+      const cfgTime = fs.statSync(path.join(siteDir(slug), 'config.json')).mtimeMs;
+      if (!fs.existsSync(og) || fs.statSync(og).mtimeMs < cfgTime) {
+        try {
+          const { renderNyOg } = await import('./ny-og.js');
+          await renderNyOg({ template: site.config.template, name: site.config.recipient?.name || '', out: og });
+        } catch (err) {
+          log(`  ! OG rasm yasalmadi: ${err.message}`);
+        }
+      }
+    }
     const vite = path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
     const env = { ...process.env, WEDDING: slug, CLIENT_DIR: siteDir(slug), SITE_URL: domain ? `https://${slug}.${domain}` : '' };
     for (const k of Object.keys(env)) if (k.startsWith('VERCEL')) delete env[k];
@@ -63,7 +76,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   const slug = process.argv[2];
   try {
     const t0 = Date.now();
-    buildOne(slug);
+    await buildOne(slug);
     console.log(`✔ "${slug}" yig'ildi (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   } catch (err) {
     console.error(`✖ ${err.message}`);

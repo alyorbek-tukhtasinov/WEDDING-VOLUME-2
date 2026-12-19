@@ -1,0 +1,552 @@
+{
+  "sevgilim": [
+    {
+      "id": "sevgilim-01",
+      "theme": "Birinchi qor",
+      "text": "{ism}, bilasanmi, birinchi qor yogʻganda nima tilagan edim? Yonimda sen boʻlishingni. Mana, tilagim ijobat boʻldi. Yangi yil kirib kelyapti va men uni seni oʻylab kutib olyapman. Kelgusi yil ham qoʻlingni qoʻyib yubormayman, har bir sovuq kunda seni isitadigan inson boʻlaman. Yangi yiling muborak, jonim! ❄️",
+      "chars": 309
+    },
+    {
+      "id": "sevgilim-02",
+      "theme": "Soat millari",
+      "text": "Azizim {ism}, soat millari oʻn ikkini koʻrsatganda men faqat bitta narsani soʻrayman: shu baxt tugamasin. Sen kulganingda dunyo yorishadi, sen xafa boʻlsang, menga ham qish keladi. Yangi yilda faqat kulishing, faqat ishonishing va faqat sevilishing uchun bor kuchimni beraman. Yangi yil bilan, mening eng qimmatli insonim!",
+      "chars": 323
+    },
+    {
+      "id": "sevgilim-03",
+      "theme": "Eng chiroyli sovgʻa",
+      "text": "{ism}, archa tagiga qancha sovgʻa qoʻyilmasin, mening eng chiroyli sovgʻam sen boʻlib qolaverasan. Oʻtgan yil sen tufayli iliqroq, mazmunliroq boʻldi. Kelayotgan yil ham birga boʻlgan kunlarimiz koʻp, xavotirli kunlarimiz kam boʻlsin. Har orzuing roʻyobga chiqsin, men esa doim yoningda boʻlaman. Yangi yiling muborak! 🎁",
+      "chars": 321
+    },
+    {
+      "id": "sevgilim-04",
+      "theme": "Qishki kecha",
+      "text": "Bu qishki kechada derazadan qor yogʻishini kuzatib, seni oʻylayapman, {ism}. Har bir qor uchquni senga aytolmagan bir shirin soʻzimdek. Yangi yilda ularning hammasini senga aytishga ulguraman, vaʼda beraman. Sen bilan har kun bayramdek oʻtadi. Yangi yiling muborak, yuragimning egasi! ✨",
+      "chars": 287
+    },
+    {
+      "id": "sevgilim-05",
+      "theme": "Bir-biriga tilak",
+      "text": "{ism}, Yangi yilda senga koʻp narsa tilamoqchiman: sogʻlik, xotirjamlik, orzularingga yetish, onangning duolari va doʻstlaringning samimiyati. Lekin eng avvalo tilaganim shuki, sen har kuni oʻzingni sevilgan va qadrlangan his qil. Buni men taʼminlayman. Yangi yil bilan, azizam!",
+      "chars": 279
+    },
+    {
+      "id": "sevgilim-06",
+      "theme": "Yulduzlar",
+      "text": "Osmondagi yulduzlarni sanab chiqsam ham, senga boʻlgan mehrim ulardan koʻp chiqadi, {ism}. Oʻtgan yil menga eng katta baxtni — seni berdi. Yangi yilda esa birga yangi xotiralar yigʻamiz: kulgili, iliq va unutilmas. Har bir lahzasida yoningda boʻlishga tayyorman. Yangi yiling muborak, yulduzim! 🌟",
+      "chars": 297
+    },
+    {
+      "id": "sevgilim-07",
+      "theme": "Issiq choy",
+      "text": "{ism}, sovuq kunlarda issiq choydek, uzoq yoʻldan keyin uydagi chiroqdek ekansan. Sen bilan gaplashsam, charchogʻim ketadi, sen bilan jim oʻtirsam ham, koʻnglim toʻladi. Yangi yilda ham shunday boʻlib qol: yonimda, kulib, menga ishonib. Bayraming muborak, men seni juda sevaman! ☕",
+      "chars": 281
+    },
+    {
+      "id": "sevgilim-08",
+      "theme": "Yangi sahifa",
+      "text": "Yangi yil — yangi sahifa, {ism}. Bu sahifaning birinchi qatoriga sening isming yozilishini istayman. Qolgan sahifalarni esa birga toʻldiramiz: sayohatlar, kulgilar, kichik baxtlar va katta orzular bilan. Sen mening hikoyamning eng goʻzal qahramonisan. Yangi yiling muborak, sevgilim! 💌",
+      "chars": 286
+    }
+  ],
+  "jufti": [
+    {
+      "id": "jufti-01",
+      "theme": "Birga oʻtgan yillar",
+      "text": "{ism}, yana bir yilni birga kutib olyapmiz. Har bir oʻtgan yil menga bir haqiqatni isbotladi: toʻgʻri insonni tanlagan ekanman. Uyimizdagi iliqlik, dasturxonimizdagi baraka sening mehnating, sening mehring. Yangi yilda sogʻ-salomat boʻl, koʻngling doim xotirjam boʻlsin. Yangi yiling muborak, umr yoʻldoshim!",
+      "chars": 309
+    },
+    {
+      "id": "jufti-02",
+      "theme": "Rahmat",
+      "text": "Azizim {ism}, Yangi yil oldidan senga bitta soʻz aytmoqchiman: rahmat. Charchaganimda sabr qilganing uchun, qiyin kunlarda yelka tutganing uchun, oddiy kunlarni ham bayramga aylantira olganing uchun. Kelgusi yil senga faqat quvonch, salomatlik va tinchlik olib kelsin. Men doim yoningdaman.",
+      "chars": 291
+    },
+    {
+      "id": "jufti-03",
+      "theme": "Uyimiz chirogʻi",
+      "text": "{ism}, sen bu uyning chirogʻisan. Sen boʻlgan joyda hamma narsa oʻz oʻrnida, hatto qishning sovugʻi ham bilinmaydi. Yangi yilda farzandlarimizning kulgisi, ota-onalarimizning duosi va bizning ahilligimiz hech qachon kamaymasin. Bayraming muborak, hayotimning eng ishonchli tayanchi! 🏡",
+      "chars": 285
+    },
+    {
+      "id": "jufti-04",
+      "theme": "Ikki qoʻl",
+      "text": "Bir qoʻl bilan chapak chalinmaydi, deyishadi. Men uchun ikkinchi qoʻl — sen, {ism}. Oʻtgan yilda birga qanchadan-qancha ishni uddaladik, qancha qiyinchilikni yengdik. Yangi yilda esa faqat yaxshi kunlar, kutilmagan quvonchlar va xotirjam oqshomlar koʻp boʻlsin. Yangi yiling muborak, jonim!",
+      "chars": 291
+    },
+    {
+      "id": "jufti-05",
+      "theme": "Bir piyola choy ustida",
+      "text": "{ism}, eng yoqimli lahzalarim — kechqurun sen bilan bir piyola choy ustida kunni gaplashib oʻtirgan paytlarimiz. Yangi yilda shunday oqshomlar koʻp boʻlsin, tashvishlar kam boʻlsin. Sogʻligingni Alloh asrasin, har bir niyating amalga oshsin. Bayraming muborak, aziz turmush oʻrtogʻim! ☕",
+      "chars": 287
+    },
+    {
+      "id": "jufti-06",
+      "theme": "Vaʼda",
+      "text": "Yangi yil ostonasida senga vaʼda beraman, {ism}: koʻproq tinglayman, koʻproq yordam beraman va har kuni seni qanchalik qadrlashimni aytishni unutmayman. Sen menga oila, ishonch va baxt berding. Kelgusi yil ham qoʻlma-qoʻl, yuzma-yuz kulib yashaylik. Yangi yiling muborak!",
+      "chars": 272
+    },
+    {
+      "id": "jufti-07",
+      "theme": "Archaning chiroqlari",
+      "text": "{ism}, archa chiroqlari birin-ketin yonganda, oʻtgan yilning yorugʻ kunlarini esladim. Ularning hammasida sen bor eding. Yangi yilda ham uyimizda nur, koʻngillarimizda tinchlik, dasturxonimizda baraka boʻlsin. Sen bilan har yil avvalgisidan yaxshiroq. Bayraming muborak, hayotim! 🎄",
+      "chars": 282
+    },
+    {
+      "id": "jufti-08",
+      "theme": "Eng yaqin doʻst",
+      "text": "Sen mening turmush oʻrtogʻimgina emas, eng yaqin doʻstimsan, {ism}. Sirlarimni ham, orzularimni ham birinchi senga aytaman. Yangi yilda senga sogʻlik, kuch-quvvat va koʻnglingdagi barcha ezgu niyatlarning ijobatini tilayman. Birga qariylik, birga kulaylik. Yangi yiling muborak!",
+      "chars": 279
+    }
+  ],
+  "onam": [
+    {
+      "id": "onam-01",
+      "theme": "Duolaringiz",
+      "text": "Mehribonim {ism}, har yili Yangi yil kirib kelganda, eng avvalo sizning duolaringizni eslayman. Qayerda boʻlmay, meni asrab kelgan oʻsha duolar. Alloh sizga uzoq umr, sogʻlik va xotirjamlik bersin. Yuzingizdagi tabassum hech soʻnmasin. Yangi yilingiz muborak boʻlsin, onajon! 🤍",
+      "chars": 278
+    },
+    {
+      "id": "onam-02",
+      "theme": "Iliq qoʻllar",
+      "text": "Onajonim {ism}, bolaligimda qishda qoʻllarimni qoʻllaringiz bilan isitardingiz. Hozir ham koʻnglim sovqotsa, sizning ovozingizni eshitsam, darhol iliq boʻladi. Yangi yilda sizga sogʻlik, tinchlik va farzandlaringizdan faqat quvonch tilayman. Bayramingiz muborak, jonimdan aziz onam!",
+      "chars": 283
+    },
+    {
+      "id": "onam-03",
+      "theme": "Uyning ruhi",
+      "text": "Aziz onajonim, uyimizning ruhi, fayzi va barakasi sizsiz. Dasturxoningizdagi non ham, aytgan har bir nasihatingiz ham men uchun bebaho. Yangi yilda Alloh sizni barcha dard-balolardan asrasin, qalbingiz doim xotirjam boʻlsin. Bayramingiz muborak, {ism}!",
+      "chars": 253
+    },
+    {
+      "id": "onam-04",
+      "theme": "Rahmat aytish",
+      "text": "{ism}, Yangi yil oldidan sizga rahmat aytgim keladi: uyqusiz tunlaringiz, sabr-toqatingiz va hech qachon kamaymagan mehringiz uchun. Men bugun kim boʻlgan boʻlsam, sizning tarbiyangiz tufayli. Yangi yilda sogʻ-salomat boʻling, nevaralaringizning kulgisidan bahramand boʻling. Yangi yilingiz muborak, onajon!",
+      "chars": 308
+    },
+    {
+      "id": "onam-05",
+      "theme": "Bahor kabi",
+      "text": "Onajon, siz qishda ham bahordeksiz. Siz bor joyda iliqlik, mehr va tinchlik bor. Yangi yilda yuzingizdan kulgi arimasin, tizzalaringiz ogʻrimasin, koʻnglingizni hech kim ranjitmasin. Har bir kuningiz quvonchli oʻtsin, {ism}. Sizning bir duoingiz men uchun dunyoning barcha boyligidan qimmat. Bayramingiz muborak! 🌸",
+      "chars": 315
+    },
+    {
+      "id": "onam-06",
+      "theme": "Kichik vaʼda",
+      "text": "Mehribon onam {ism}, Yangi yilda sizga koʻproq qoʻngʻiroq qilishga, koʻproq yoningizda boʻlishga vaʼda beraman. Siz men uchun eng qadrli insonsiz, buni har kuni his qilishingizni istayman. Alloh sizga uzoq va baxtli umr ato etsin. Yangi yilingiz qutlugʻ boʻlsin!",
+      "chars": 263
+    },
+    {
+      "id": "onam-07",
+      "theme": "Ona soʻzi",
+      "text": "Dunyodagi eng iliq soʻz — «ona». Uni aytganimda koʻz oldimga siz kelasiz, {ism}. Yangi yilda sizga sihat-salomatlik, xotirjam kunlar va farzandlaringizning baxtini koʻrishni tilayman. Duolaringiz bizni doim asrasin. Siz bilan oʻtgan har bir bayram men uchun eng iliq xotira. Bayramingiz muborak, onajonim! 🤍",
+      "chars": 308
+    },
+    {
+      "id": "onam-08",
+      "theme": "Yangi kunlar",
+      "text": "Aziz onajon, Yangi yil sizga yangi kuch, yangi quvonch va koʻp shirin xabarlar olib kelsin. Har tongingiz tinch, har oqshomingiz oila davrasida, iliq choy ustida oʻtsin. Siz bizning baxtimiz, {ism}. Alloh sizni panohida asrasin. Yangi yilingiz muborak!",
+      "chars": 253
+    }
+  ],
+  "otam": [
+    {
+      "id": "otam-01",
+      "theme": "Togʻdek suyanch",
+      "text": "Aziz otajonim {ism}, siz men uchun doim togʻdek suyanch boʻlib keldingiz. Qiyin paytda bir ogʻiz soʻzingiz yoʻlimni yoritgan. Yangi yilda Alloh sizga sogʻlik, uzoq umr va xotirjamlik bersin. Mehnatlaringizning rohatini koʻring. Yangi yilingiz muborak, dadajon!",
+      "chars": 261
+    },
+    {
+      "id": "otam-02",
+      "theme": "Nasihatlar",
+      "text": "Dadajon, bolaligimda aytgan nasihatlaringizning qadrini endi tushunyapman. «Halol boʻl, mehnatdan qochma» degan soʻzlaringiz hayotimning qoidasiga aylandi. Yangi yilda sizga kuch-quvvat, sihat-salomatlik va koʻp quvonchli kunlar tilayman, {ism}. Bayramingiz muborak!",
+      "chars": 267
+    },
+    {
+      "id": "otam-03",
+      "theme": "Rahmat",
+      "text": "Otajon {ism}, bayram arafasida sizga chin dildan rahmat aytaman: oilamiz uchun toʻkkan terlaringiz, kamtarligingiz va hech qachon koʻrsatmagan charchogʻingiz uchun. Siz eng yaxshi namunasiz. Yangi yilda dam olishga ham vaqt toping, sogʻligingiz mustahkam boʻlsin. Yangi yilingiz muborak, dadajon!",
+      "chars": 297
+    },
+    {
+      "id": "otam-04",
+      "theme": "Uy darvozasi",
+      "text": "Otajon, uyga kirganda darvozadan sizning ovozingizni eshitish men uchun eng katta tinchlik. Siz bor ekansiz, uyimiz mustahkam. Yangi yilda Alloh sizni barcha kasalliklardan asrasin, qalbingiz xotirjam boʻlsin, nevaralaringiz bilan quvonib yuring, {ism}. Bayramingiz qutlugʻ boʻlsin!",
+      "chars": 283
+    },
+    {
+      "id": "otam-05",
+      "theme": "Sabr va mehnat",
+      "text": "Aziz dadajon {ism}, sabr va mehnatni sizdan oʻrgandim. Siz hech qachon koʻp gapirmasdingiz, lekin har bir ishingiz biz uchun saboq edi. Yangi yilda niyatlaringiz ijobat boʻlsin, sogʻligingiz yaxshi boʻlsin, koʻnglingiz doim toʻq boʻlsin. Yangi yilingiz muborak!",
+      "chars": 262
+    },
+    {
+      "id": "otam-06",
+      "theme": "Faxr",
+      "text": "Dadajon, sizning farzandingiz ekanimdan faxrlanaman. Ismingizni munosib davom ettirishga harakat qilaman. Yangi yilda sizga uzoq umr, mustahkam sogʻlik va oila davrasidagi iliq kunlar tilayman, {ism}. Duolaringizni bizdan ayamang. Bayramingiz muborak!",
+      "chars": 252
+    },
+    {
+      "id": "otam-07",
+      "theme": "Qishki oqshom",
+      "text": "Qishki oqshomlarda sandal atrofida aytib bergan hikoyalaringiz hali ham yodimda, otajon. Ular menga hayotni sevishni oʻrgatdi. Yangi yilda sizga xotirjamlik, kuch va koʻp xursandchilik tilayman. Doim sogʻ boʻling, {ism}. Endi oʻsha hikoyalarni farzandlarimga aytib beraman. Yangi yilingiz muborak! ❄️",
+      "chars": 301
+    },
+    {
+      "id": "otam-08",
+      "theme": "Ishonch",
+      "text": "{ism}, siz menga ishonganingiz uchun koʻp narsaga erishdim. Yangi yilda bu ishonchni yanada oqlashga harakat qilaman. Sizga esa Alloh sogʻlik, baraka va tinchlik ato etsin. Dasturxoningiz toʻkin, xonadoningiz obod boʻlsin. Bayramingiz muborak, aziz otam!",
+      "chars": 255
+    }
+  ],
+  "otaona": [
+    {
+      "id": "otaona-01",
+      "theme": "Oila daraxti",
+      "text": "Aziz {ism}, siz bizning oila daraxtimizning ildizisiz. Sizning mehringiz, sabringiz va duolaringiz tufayli biz ulgʻaydik. Yangi yilda Alloh sizga uzoq umr, sihat-salomatlik va farzandlaringizning baxtini koʻrishni nasib etsin. Yangi yilingiz muborak boʻlsin, ota-onajonim! 🤍",
+      "chars": 275
+    },
+    {
+      "id": "otaona-02",
+      "theme": "Rahmat",
+      "text": "Qadrli {ism}, Yangi yil ostonasida sizlarga chin yurakdan rahmat aytaman: tarbiyangiz, berganingiz va kechirganingiz uchun. Biz uchun eng katta boylik — sizlarning sogʻ-salomat yonimizda ekaningiz. Yangi yilda xonadoningiz tinch, dasturxoningiz toʻkin boʻlsin. Bayramingiz muborak!",
+      "chars": 282
+    },
+    {
+      "id": "otaona-03",
+      "theme": "Birga qarish",
+      "text": "Sizlarning bir-biringizga boʻlgan hurmatingiz biz uchun eng yaxshi namuna, {ism}. Yillar oʻtsa ham qoʻlma-qoʻl yurganingizni koʻrib, baxt nimaligini tushunaman. Yangi yilda ikkalangizga ham sogʻlik, xotirjamlik va koʻp quvonchli kunlar tilayman. Yangi yilingiz muborak!",
+      "chars": 270
+    },
+    {
+      "id": "otaona-04",
+      "theme": "Uyimiz",
+      "text": "Aziz {ism}, qayerga bormay, eng iliq joy — sizlar turgan uy. U yerdagi non hidi, choy bugʻi va sizlarning ovozingiz menga hamisha kuch beradi. Yangi yilda xonadoningizdan fayz va baraka arimasin, Alloh sizlarni panohida asrasin. Bayramingiz muborak! 🏡",
+      "chars": 252
+    },
+    {
+      "id": "otaona-05",
+      "theme": "Duolar",
+      "text": "Qadrli ota-onajon, sizlarning duolaringiz bizning eng ishonchli himoyamiz. Yangi yilda oʻsha duolarning har biri oʻzingizga qaytsin: sogʻlik, uzoq umr, nevara-chevaralar quvonchi boʻlib. Sizlarni juda sevamiz, {ism}. Sizlar borligingiz — bizning eng katta baxtimiz. Yangi yilingiz qutlugʻ boʻlsin!",
+      "chars": 298
+    },
+    {
+      "id": "otaona-06",
+      "theme": "Kichik sovgʻa",
+      "text": "Bu kichik tabrik, {ism}, sizlarga boʻlgan katta mehrimning bir boʻlagi. Yangi yilda har tongingiz xotirjam, har kuningiz mazmunli oʻtsin. Tizzalaringiz ogʻrimasin, koʻnglingiz ranjimasin. Farzandlaringiz doim yuzingizni yorugʻ qilsin. Bayramingiz muborak, azizlarim!",
+      "chars": 267
+    },
+    {
+      "id": "otaona-07",
+      "theme": "Bolalik xotiralari",
+      "text": "Aziz {ism}, bolaligimdagi Yangi yil kechalari: archa bezatganimiz, sizlar tayyorlagan shirinliklar, kechgacha kulganimiz — hammasi yuragimda. Oʻsha iliqlikni sizlar yaratgansiz. Yangi yilda sizlarga ham shunday quvonchli kunlar qaytsin. Yangi yilingiz muborak! ✨",
+      "chars": 263
+    },
+    {
+      "id": "otaona-08",
+      "theme": "Faxrimiz",
+      "text": "Sizlar bizning faxrimizsiz, {ism}. Har bir yutugʻimizda sizlarning mehnatingiz, har bir quvonchimizda sizlarning duoyingiz bor. Yangi yilda Alloh sizlarga sihat-salomatlik va uzoq umr bersin, biz esa sizlarni xursand qilishdan charchamaylik. Bayramingiz muborak!",
+      "chars": 263
+    }
+  ],
+  "buvibobo": [
+    {
+      "id": "buvibobo-01",
+      "theme": "Ertaklar",
+      "text": "Aziz {ism}, qish kechalari aytib bergan ertaklaringiz hali ham qulogʻimda. Ular menga mehrni, sabrni va yaxshilikni oʻrgatdi. Yangi yilda Alloh sizga uzoq umr, sihat-salomatlik va nevara-chevaralaringiz quvonchini bersin. Yangi yilingiz muborak boʻlsin! 🤍",
+      "chars": 256
+    },
+    {
+      "id": "buvibobo-02",
+      "theme": "Duo",
+      "text": "Qadrdon {ism}, sizning bir ogʻiz duoingiz biz uchun eng katta boylik. Qayerga bormaylik, oʻsha duolar bizni asraydi. Yangi yilda tizzalaringiz ogʻrimasin, koʻnglingiz doim xotirjam boʻlsin, xonadoningizda nevaralaringiz kulgisi yangrab tursin. Bayramingiz muborak!",
+      "chars": 265
+    },
+    {
+      "id": "buvibobo-03",
+      "theme": "Hayot maktabi",
+      "text": "Aziz {ism}, siz bilan oʻtkazgan har bir suhbat men uchun hayot maktabi. Koʻrgan-kechirganlaringiz, aytgan hikmatlaringiz yoʻlimni yoritadi. Yangi yilda Alloh sizni panohida asrasin, sogʻligingiz mustahkam boʻlsin. Sizning tajribangiz bizga har qanday kitobdan koʻra koʻproq oʻrgatadi. Yangi yilingiz qutlugʻ boʻlsin!",
+      "chars": 317
+    },
+    {
+      "id": "buvibobo-04",
+      "theme": "Iliq sandal",
+      "text": "Qishda sizning uyingizdagi sandal atrofida oʻtirish — eng shirin xotiralarimdan biri, {ism}. U yerdagi iliqlik faqat olovdan emas, sizning mehringizdan edi. Yangi yilda sizga xotirjam kunlar, uzoq umr va koʻp quvonch tilayman. Bayramingiz muborak! ❄️",
+      "chars": 251
+    },
+    {
+      "id": "buvibobo-05",
+      "theme": "Hurmat bilan",
+      "text": "Hurmatli {ism}, sizning borligingiz oilamizning barakasi. Yoshingiz ulugʻ, duolaringiz ijobatli boʻlsin. Yangi yilda Alloh sizga salomatlik, quvvat va koʻnglingizdagi barcha ezgu tilaklarning amalga oshishini nasib etsin. Yangi yilingiz muborak boʻlsin!",
+      "chars": 254
+    },
+    {
+      "id": "buvibobo-06",
+      "theme": "Nevaraning tilagi",
+      "text": "Jonajon {ism}, men sizning nevarangiz ekanimdan baxtiyorman. Siz menga koʻrsatgan mehr va gʻamxoʻrlikni hech qachon unutmayman. Yangi yilda sizni tez-tez koʻrgani boraman, vaʼda. Sogʻ boʻling, uzoq yashang, doim kulib yuring. Siz pishirgan shirinliklarning taʼmi hali ham ogʻzimda. Bayramingiz muborak! 🤍",
+      "chars": 305
+    },
+    {
+      "id": "buvibobo-07",
+      "theme": "Oila ildizi",
+      "text": "Aziz {ism}, siz katta oilamizning ildizisiz. Sizdan boshlangan mehr bugun oʻnlab xonadonni isitib turibdi. Yangi yilda Alloh sizga uzoq umr bersin, farzand va nevaralaringizning baxtini koʻrib, quvonib yuring. Oila davrasida sizni koʻrish hammamiz uchun bayramdir. Yangi yilingiz qutlugʻ boʻlsin!",
+      "chars": 297
+    },
+    {
+      "id": "buvibobo-08",
+      "theme": "Fotiha",
+      "text": "Qadrli {ism}, Yangi yil kirib kelyapti va men eng avvalo sizning fotihangizni soʻrayman. Siz duo qilgan ishlarimiz doim barakali boʻlgan. Alloh sizga sihat-salomatlik, xotirjamlik va uzoq umr ato etsin. Dasturxoningiz toʻkin boʻlsin. Bayramingiz muborak!",
+      "chars": 255
+    }
+  ],
+  "akauka": [
+    {
+      "id": "akauka-01",
+      "theme": "Bolalikdagi janjallar",
+      "text": "{ism}, bolaligimizda pult uchun qancha janjallashganmiz, esingdami? Hozir oʻylasam kulgim keladi. Lekin har doim bir narsa aniq edi: qiyin paytda sen mening yonimda boʻlgansan. Yangi yilda senga sogʻlik, omad va choʻntak toʻla pul tilayman. Yangi yiling muborak, aka-ukam! 😄",
+      "chars": 275
+    },
+    {
+      "id": "akauka-02",
+      "theme": "Yelkadosh",
+      "text": "Aziz {ism}, sen mening yelkadoshimsan. Birgalikda koʻp narsani boshdan kechirdik va hammasidan sharaf bilan chiqdik. Yangi yilda ishlaringga baraka, oilangga tinchlik, oʻzingga kuch-quvvat tilayman. Har doim bir-birimizga suyanch boʻlaylik. Bayraming muborak!",
+      "chars": 260
+    },
+    {
+      "id": "akauka-03",
+      "theme": "Archa bezash",
+      "text": "{ism}, eslaysanmi, archani bezaganimizda oʻyinchoqlarning yarmini sindirib qoʻyardik? Oyim urushsa ham, biz kulardik. Oʻsha kunlarni sogʻinaman. Yangi yil senga oʻshanday begʻubor quvonchlar olib kelsin. Orzularing roʻyobga chiqsin, jigarim. Yangi yiling muborak! 🎄",
+      "chars": 266
+    },
+    {
+      "id": "akauka-04",
+      "theme": "Maqsadlar",
+      "text": "{ism}, Yangi yilda maqsadlaringning hammasiga yetishingni istayman. Sen kuchli, aqlli va mehnatkashsan — buni men hammadan yaxshi bilaman. Faqat dam olishni ham unutma, sogʻligʻingga eʼtibor ber. Men doim yoningdaman. Bayraming muborak, aziz birodarim!",
+      "chars": 253
+    },
+    {
+      "id": "akauka-05",
+      "theme": "Kichik sir",
+      "text": "Senga bir sir aytaymi, {ism}? Seni hech kimga aytmasam ham, har doim faxrlanaman. Sening yutuqlaring meni xursand qiladi, qiyinchiliklaring esa meni ham oʻylantiradi. Yangi yilda faqat yaxshi kunlar koʻp boʻlsin. Qayerda boʻlsang ham, bu uyning eshigi senga doim ochiq. Yangi yiling muborak, aka-ukam! 🤝",
+      "chars": 304
+    },
+    {
+      "id": "akauka-06",
+      "theme": "Oila tayanchi",
+      "text": "Aziz {ism}, sen oilamizning tayanchlaridan birisan. Ota-onamizning koʻzlaridagi faxrni koʻrib, men ham quvonaman. Yangi yilda oilangga xotirjamlik, ishlaringga rivoj, oʻzingga sogʻlik tilayman. Doim shunday mard boʻlib qol. Sen bilan maslahatlashsam, eng chigal ish ham oydinlashadi. Yangi yiling muborak!",
+      "chars": 306
+    },
+    {
+      "id": "akauka-07",
+      "theme": "Hazil bilan",
+      "text": "Bu yil senga, {ism}, ikki narsa tilayman: birinchisi — omad, ikkinchisi — menga qarzingni qaytarishing uchun yetarli pul 😄 Hazil-hazil bilan, chin dildan senga sogʻlik, baxt va orzularing ushalishini tilayman. Sen eng zoʻr aka-ukasan. Bayraming muborak!",
+      "chars": 254
+    },
+    {
+      "id": "akauka-08",
+      "theme": "Birodarlik",
+      "text": "Qon-qarindoshlik ham, doʻstlik ham — ikkalasi sen bilan birga, {ism}. Yillar oʻtgan sari bir-birimizni yaxshiroq tushunyapmiz. Yangi yilda birodarligimiz yanada mustahkam boʻlsin, uchrashuvlarimiz koʻpaysin, tashvishlarimiz kamaysin. Yangi yiling muborak!",
+      "chars": 256
+    }
+  ],
+  "opasingil": [
+    {
+      "id": "opasingil-01",
+      "theme": "Sirlarim qoʻriqchisi",
+      "text": "{ism}, sen mening barcha sirlarimning qoʻriqchisisan. Bolaligimizdan beri sendan yaqinroq dugonam boʻlmagan. Yangi yilda senga sogʻlik, baxt va koʻnglingdagi barcha orzular ushalishini tilayman. Doim shunday chiroyli kulib yur. Yangi yiling muborak, jonajonim! 💕",
+      "chars": 263
+    },
+    {
+      "id": "opasingil-02",
+      "theme": "Kiyimlarim",
+      "text": "{ism}, bolaligimizda kiyimlarimni soʻramasdan kiyib olarding, hozir ham shu odatingni tashlamading 😄 Lekin bilasanmi, bularning hammasi uchun seni yana ham koʻproq yaxshi koʻraman. Yangi yilda omadli, sogʻ-salomat va baxtli boʻl. Sening hazillaring boʻlmasa, uyimiz juda jim boʻlib qolardi. Bayraming muborak, opa-singlim!",
+      "chars": 323
+    },
+    {
+      "id": "opasingil-03",
+      "theme": "Oilaning nuri",
+      "text": "Bilasanmi, {ism}, sen oilamizning nurisan. Sening kulging uyimizni yoritadi, sening gʻamxoʻrliging hammamizni isitadi. Yangi yilda senga ham shunday mehr va eʼtibor qaytsin. Orzularing amalga oshsin, yuraging doim xotirjam boʻlsin. Sening mehring hammamizni bir-birimizga bogʻlab turadi. Yangi yiling muborak!",
+      "chars": 310
+    },
+    {
+      "id": "opasingil-04",
+      "theme": "Bir-birimizga tayanch",
+      "text": "{ism}, hayotda nima boʻlmasin, bilaman: bir-birimizga tayanch boʻlamiz. Sen bilan har qanday muammo kichrayadi, har qanday quvonch ikki barobar boʻladi. Yangi yilda senga sogʻlik, omad va eng yaxshi kunlar tilayman. Bayraming muborak, aziz opa-singlim! 🤍",
+      "chars": 255
+    },
+    {
+      "id": "opasingil-05",
+      "theme": "Bolalik kechalari",
+      "text": "Eslaysanmi, {ism}, Yangi yil kechasi uxlamaslikka vaʼda berib, soat oʻn birda uxlab qolardik? Oʻsha kechalar hali ham eng shirin xotiralarim. Yangi yil senga oʻshanday begʻubor quvonch va sehr olib kelsin. Bu yil ham yarim tungacha birga kulishga vaqt topamiz, vaʼda. Yangi yiling muborak, jonim! ✨",
+      "chars": 299
+    },
+    {
+      "id": "opasingil-06",
+      "theme": "Faxr",
+      "text": "{ism}, sen bilan faxrlanaman. Kuchli, aqlli va mehribon ayolga aylanganingni koʻrish menga katta quvonch. Yangi yilda maqsadlaringga yetishing, oilang tinch, ishlaring rivojda boʻlsin. Har doim yoningdaman. Sen erishgan har bir gʻalaba menga ham quvonch bagʻishlaydi. Yangi yiling muborak!",
+      "chars": 290
+    },
+    {
+      "id": "opasingil-07",
+      "theme": "Qoʻngʻiroqlar",
+      "text": "{ism}, Yangi yilda bir-birimizga koʻproq qoʻngʻiroq qilaylik, koʻproq uchrashaylik, koʻproq kulaylik. Ish-tashvishlar bizni uzoqlashtirmasin. Senga sogʻlik, baxt va koʻplab quvonchli lahzalar tilayman. Sen bilan bir soatlik suhbat menga bir haftalik kuch beradi. Bayraming muborak, jonajon opa-singlim! 💕",
+      "chars": 305
+    },
+    {
+      "id": "opasingil-08",
+      "theme": "Eng yaxshi dugona",
+      "text": "Taqdir menga eng yaxshi dugonani opa-singil qilib bergan ekan — bu sensan, {ism}. Senga Yangi yilda koʻnglingdagi har bir tilagingning roʻyobini, sogʻlik va xotirjamlikni tilayman. Kulging hech qachon soʻnmasin. Sening maslahatlaring meni koʻp marta toʻgʻri yoʻlga solgan. Yangi yiling muborak!",
+      "chars": 295
+    }
+  ],
+  "qarindosh": [
+    {
+      "id": "qarindosh-01",
+      "theme": "Katta oila",
+      "text": "Qadrli {ism}, katta oilamiz bilan bir dasturxon atrofida yigʻilgan kunlar eng baxtli kunlarimizdir. Yangi yilda xonadoningizga tinchlik, dasturxoningizga baraka, oilangizga sogʻlik tilaymiz. Uchrashuvlarimiz koʻp, ayriliqlar kam boʻlsin. Yangi yilingiz muborak!",
+      "chars": 262
+    },
+    {
+      "id": "qarindosh-02",
+      "theme": "Iliq tilaklar",
+      "text": "Aziz {ism}, Yangi yil munosabati bilan sizni chin dildan tabriklaymiz. Kelayotgan yil sizga sihat-salomatlik, omad va koʻp quvonchli kunlar olib kelsin. Farzandlaringiz yuzingizni yorugʻ qilsin, niyatlaringiz ijobat boʻlsin. Bayramingiz muborak boʻlsin! 🎄",
+      "chars": 256
+    },
+    {
+      "id": "qarindosh-03",
+      "theme": "Qarindoshlik rishtasi",
+      "text": "Hurmatli {ism}, qarindoshlik rishtasi — eng mustahkam rishta. Bu rishtani asrab-avaylaganingiz uchun sizga rahmat. Yangi yilda bir-birimizni tez-tez koʻraylik, quvonchlarimizni baham koʻraylik. Sizga sogʻlik va baxt tilaymiz. Yangi yilingiz qutlugʻ boʻlsin!",
+      "chars": 258
+    },
+    {
+      "id": "qarindosh-04",
+      "theme": "Toʻkin dasturxon",
+      "text": "Aziz {ism}, Yangi yilda dasturxoningiz toʻkin, xonadoningiz obod, koʻnglingiz toʻq boʻlsin. Har bir yangi kun sizga yaxshi xabarlar olib kelsin. Oilangizning har bir aʼzosiga sogʻlik va omad tilaymiz. Koʻngillaringiz bir-biringizga doim ochiq, uyingiz mehmonlarga doim toʻla boʻlsin. Bayramingiz muborak! ✨",
+      "chars": 307
+    },
+    {
+      "id": "qarindosh-05",
+      "theme": "Birga bayram",
+      "text": "Qadrli {ism}, bayramlar yaqinlar bilan goʻzal. Sizni ham, oilangizni ham Yangi yil bilan samimiy tabriklaymiz. Kelgusi yil oilaviy davralarimiz yanada koʻpayishini, har birimiz sogʻ-salomat boʻlishimizni tilaymiz. Yaqinlarimiz bilan oʻtgan har bir oqshom biz uchun alohida qadrli. Yangi yilingiz muborak boʻlsin!",
+      "chars": 313
+    },
+    {
+      "id": "qarindosh-06",
+      "theme": "Yaxshi xabarlar",
+      "text": "Aziz {ism}, Yangi yil sizga faqat yaxshi xabarlar, quvonchli toʻylar va shirin uchrashuvlar olib kelsin. Xonadoningizda kulgi yangrab tursin, dardlar uzoqda boʻlsin. Sizni hurmat va mehr bilan tabriklaymiz. Har bir tashrifingiz bizning uyimizga ham quvonch olib keladi. Bayramingiz qutlugʻ boʻlsin! 🤍",
+      "chars": 301
+    },
+    {
+      "id": "qarindosh-07",
+      "theme": "Rahmat",
+      "text": "Hurmatli {ism}, qiyin kunlarda ham, quvonchli kunlarda ham yonimizda boʻlganingiz uchun rahmat. Sizdek qarindoshlarimiz borligidan baxtiyormiz. Yangi yilda sizga Alloh sogʻlik, baraka va xotirjamlik bersin. Sizning maslahat va yordamingizni hech qachon unutmaymiz. Yangi yilingiz muborak!",
+      "chars": 289
+    },
+    {
+      "id": "qarindosh-08",
+      "theme": "Yangi umidlar",
+      "text": "Aziz {ism}, Yangi yil — yangi umidlar, yangi rejalar vaqti. Barcha ezgu rejalaringiz amalga oshsin, oilangiz ahil, ishlaringiz barakali boʻlsin. Sizga va yaqinlaringizga chin dildan sogʻlik va baxt tilaymiz. Farzandlaringiz baxtini koʻrib, koʻnglingiz doim toʻq boʻlsin. Bayramingiz muborak boʻlsin! 🎄",
+      "chars": 302
+    }
+  ],
+  "dost": [
+    {
+      "id": "dost-01",
+      "theme": "Eng zoʻr doʻst",
+      "text": "{ism}, sen shunchaki doʻst emassan, sen hayotimdagi eng zoʻr kino qahramonisan 😄 Sen bilan oʻtgan har bir kun alohida hikoya. Yangi yilda omad senga yoʻl topsin, kulgilaring koʻpaysin, ishlaring yurishsin. Sen bilan hatto oddiy choyxona suhbati ham sarguzashtga aylanadi. Yangi yiling muborak, qadrdonim! 🎉",
+      "chars": 307
+    },
+    {
+      "id": "dost-02",
+      "theme": "Yarim tun",
+      "text": "Yarim tun chalinganda istak qilish odat. Mening istagim oddiy, {ism}: sen baxtli boʻlishing va doʻstligimiz hech qachon sovumasligi. Yangi yilda sayohatlarimiz koʻp, tashvishlarimiz kam boʻlsin. Sen kabi doʻst har kimga ham nasib etavermaydi, men esa omadli ekanman. Bayraming muborak, doʻstim!",
+      "chars": 295
+    },
+    {
+      "id": "dost-03",
+      "theme": "Hazillar",
+      "text": "{ism}, hech kim mening hazillarimga sen kabi kulmaydi (hatto ular kulgili boʻlmasa ham 😄). Shuning uchun ham sen eng yaxshi doʻstimsan. Yangi yilda senga sogʻlik, omad, pul va eng muhimi — koʻp-koʻp kulgi tilayman. Sen bilan oʻtgan kunlarimizni eslasam, beixtiyor jilmayaman. Yangi yiling muborak!",
+      "chars": 298
+    },
+    {
+      "id": "dost-04",
+      "theme": "Bir qoʻngʻiroq",
+      "text": "Bilaman, {ism}, bitta qoʻngʻiroq qilsam, yarim tunda ham yetib kelasan. Bu doʻstlikning qadri hech narsa bilan oʻlchanmaydi. Yangi yilda senga ham shunday sodiq insonlar, iliq kunlar va katta yutuqlar tilayman. Men ham senga xuddi shunday doʻst boʻlishga harakat qilaman. Bayraming muborak, birodarim! 🤝",
+      "chars": 304
+    },
+    {
+      "id": "dost-05",
+      "theme": "Rejalar",
+      "text": "{ism}, Yangi yilda rejalarimizni nihoyat amalga oshiramiz: oʻsha sayohat, oʻsha loyiha va «keyin qilamiz» degan hamma narsa. Sen yonimda boʻlsang, hammasi uddalanadi. Sogʻ boʻl, omadli boʻl, doim shunday quvnoq boʻl. Faqat bu safar «ertaga» demaymiz, kelishdikmi? Yangi yiling muborak! 🚀",
+      "chars": 288
+    },
+    {
+      "id": "dost-06",
+      "theme": "Yillar sinovi",
+      "text": "Yillar oʻtdi, koʻp narsa oʻzgardi, lekin bizning doʻstligimiz oʻzgarmadi, {ism}. Bu — eng katta boylik. Yangi yilda senga koʻnglingdagi barcha orzularning ushalishini, oilangga tinchlik va oʻzingga sogʻlik tilayman. Bir-birimizni koʻrmay qolsak ham, doʻstligimiz joyida turaveradi. Bayraming muborak, qadrdonim!",
+      "chars": 312
+    },
+    {
+      "id": "dost-07",
+      "theme": "Archa ostida",
+      "text": "{ism}, archa ostiga senga sovgʻa qoʻymoqchi edim, lekin sening doʻstligingga teng keladigan sovgʻa topolmadim 😄 Shuning uchun shu tabrikni yuboryapman: baxtli boʻl, omadli boʻl, doim kulib yur. Shu yil ham birga koʻp kulamiz, koʻp xotira toʻplaymiz. Yangi yiling muborak! 🎄",
+      "chars": 274
+    },
+    {
+      "id": "dost-08",
+      "theme": "Quvonch",
+      "text": "Quvonchni ikkiga boʻlsang koʻpayadi, deyishadi. Sen bilan boʻlishgan quvonchlarim ming barobar koʻpaygan, {ism}. Yangi yilda ham shunday boʻlsin: koʻproq uchrashuv, koʻproq kulgi, koʻproq yutuq. Qayerda boʻlsak ham, bir-birimizga doim yelka tutaylik. Yangi yiling muborak, aziz doʻstim! ✨",
+      "chars": 289
+    }
+  ],
+  "hamkasb": [
+    {
+      "id": "hamkasb-01",
+      "theme": "Jamoa",
+      "text": "Hurmatli {ism}, siz bilan bir jamoada ishlash men uchun katta sharaf. Kasbiy mahoratingiz va samimiyatingiz hammamizga ilhom beradi. Yangi yilda sizga sihat-salomatlik, yangi yutuqlar va oilangizda xotirjamlik tilayman. Yangi yilingiz muborak boʻlsin!",
+      "chars": 252
+    },
+    {
+      "id": "hamkasb-02",
+      "theme": "Yutuqlar",
+      "text": "Qadrli {ism}, oʻtgan yilda birgalikda koʻp ishlarni uddaladik. Bunda sizning hissangiz katta. Yangi yilda barcha rejalaringiz amalga oshsin, mehnatingiz munosib qadrlansin, kuchingiz va ilhomingiz kamaymasin. Sizning tajribangiz va qatʼiyatingiz jamoaga doim kuch berdi. Bayramingiz muborak!",
+      "chars": 292
+    },
+    {
+      "id": "hamkasb-03",
+      "theme": "Rahbarga",
+      "text": "Hurmatli {ism}, oqilona rahbarligingiz, qoʻllab-quvvatlashingiz va bizga bildirgan ishonchingiz uchun minnatdorman. Yangi yilda sizga sogʻlik, yangi marralar va oilangiz bilan koʻp quvonchli kunlar tilayman. Sizning yoʻl-yoʻriqlaringiz tufayli koʻp narsani oʻrgandim. Yangi yilingiz qutlugʻ boʻlsin!",
+      "chars": 300
+    },
+    {
+      "id": "hamkasb-04",
+      "theme": "Ilhom",
+      "text": "Aziz {ism}, siz bilan ishlash har kuni yangi narsa oʻrganish demakdir. Yangi yilda ilhomingiz soʻnmasin, gʻoyalaringiz amalga oshsin, har bir loyihangiz muvaffaqiyatli boʻlsin. Ish va dam olish oʻrtasida muvozanat topishingizni tilayman. Bayramingiz muborak! ✨",
+      "chars": 261
+    },
+    {
+      "id": "hamkasb-05",
+      "theme": "Samimiy tabrik",
+      "text": "Hurmatli {ism}, Yangi yil munosabati bilan sizni samimiy tabriklayman. Kelgusi yil sizga kasbiy oʻsish, moddiy farovonlik va shaxsiy baxt olib kelsin. Hamkorligimiz bundan keyin ham shunday samarali boʻlsin. Siz bilan ishlash har doim samarali va yoqimli boʻlgan. Yangi yilingiz muborak!",
+      "chars": 288
+    },
+    {
+      "id": "hamkasb-06",
+      "theme": "Ofisdagi kayfiyat",
+      "text": "{ism}, ofisdagi yaxshi kayfiyatning yarmi sizning hisobingizga 😊 Qiyin topshiriqlarda ham hazilingiz va xotirjamligingiz jamoani birlashtiradi. Yangi yilda sizga omad, sogʻlik va katta yutuqlar tilayman. Sizdek hamkasb bilan har bir ish kuni yengilroq oʻtadi. Bayramingiz muborak, qadrli hamkasb!",
+      "chars": 297
+    },
+    {
+      "id": "hamkasb-07",
+      "theme": "Ishonch",
+      "text": "Qadrli {ism}, har doim ishonsa boʻladigan hamkasb ekaningiz uchun rahmat. Siz bilan har qanday vazifa yengilroq tuyuladi. Yangi yilda sizga yanada yuqori marralar, oilangizga tinchlik va oʻzingizga mustahkam sogʻlik tilayman. Yangi yilingiz muborak!",
+      "chars": 250
+    },
+    {
+      "id": "hamkasb-08",
+      "theme": "Yangi marralar",
+      "text": "Qadrli {ism}, kelayotgan yil — yangi marralar vaqti. Siz uchun bu yil eng samarali, eng quvonchli va eng barakali yil boʻlsin. Mehnatingiz oʻz mevasini bersin, rejalaringiz roʻyobga chiqsin. Siz bilan birga ishlash jamoamiz uchun katta omad. Bayram bilan sizni va oilangizni chin dildan tabriklayman!",
+      "chars": 301
+    }
+  ]
+}

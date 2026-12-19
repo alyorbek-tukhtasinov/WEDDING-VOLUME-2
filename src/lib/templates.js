@@ -1,3 +1,5 @@
+import { NY_TEMPLATES } from './newyear.js';
+
 // Taklifnoma shablonlari. Har bir mijoz config'ida `template` maydoni bilan tanlanadi
 // (yozilmagan bo'lsa — volume2). Panel yangi to'y yaratishda shu ro'yxatni ko'rsatadi.
 
@@ -89,6 +91,8 @@ export const TEMPLATES = [
     description: '🎂 Yigitning tug‘ilgan kun bazmiga taklifnoma — yorug‘ fonda sokin klassik uslub: monogrammali kirish kartasi, sana va taqvim, sanoq, kecha dasturi, manzil, kiyinish uslubi, javob formasi va tilaklar',
     features: ['program', 'dressCode', 'contacts', 'photos', 'rsvp', 'wishes'],
   },
+  // Yangi yil tabriklari (kind: 'newyear') — taklifnoma emas, shaxsiy tabrik sayti (src/lib/newyear.js)
+  ...NY_TEMPLATES.map((t) => ({ id: t.id, kind: 'newyear', title: `Yangi yil: ${t.title}`, description: `🎄 Yangi yil tabrigi: ${t.about}`, features: ['photos'] })),
 ];
 
 export const DEFAULT_TEMPLATE = 'volume2';

@@ -192,8 +192,8 @@ async function listClients() {
       paused: c.paused === true,
       watermark: c.watermark === true,
       // Tug'ilgan kun saytlarida (person) — faqat bitta ism
-      groom: c.person ? '' : c.couple?.groom || '',
-      bride: c.person?.name || c.couple?.bride || '',
+      groom: c.person || c.recipient ? '' : c.couple?.groom || '',
+      bride: c.recipient?.name ? `🎄 ${c.recipient.name}` : c.person?.name || c.couple?.bride || '',
       date: c.event?.date || '',
       time: c.event?.time || '',
       venue: c.venue?.name || '',

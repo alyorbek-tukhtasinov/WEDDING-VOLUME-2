@@ -1,5 +1,6 @@
 import { findTrack } from './music.js';
 import { TEMPLATES, isBirthday } from './templates.js';
+import { isNewYear, validateNewYear, deriveNewYear } from './newyear.js';
 import { EVENT_IDS, findEvent } from './events.js';
 import { NAME_FONTS } from './fonts.js';
 
@@ -62,6 +63,12 @@ export function validateConfig(c, mediaFiles = null) {
   need(c.watermark == null || typeof c.watermark === 'boolean', 'watermark faqat true yoki false bo\'lishi mumkin');
   need(c.palette == null || ['green', 'pink'].includes(c.palette), `palette noma'lum: "${c.palette}" (green, pink)`);
   need(c.eventType == null || EVENT_IDS.includes(c.eventType), `eventType noma'lum: "${c.eventType}" (${EVENT_IDS.join(', ')})`);
+  // Yangi yil tabrigi — o'z qoidalari (src/lib/newyear.js)
+  if (isNewYear(c)) {
+    need(isValidDate(c.event?.date), `event.date noto'g'ri: "${c.event?.date}" (format: YYYY-MM-DD)`);
+    validateNewYear(c, need, checkMedia);
+    return errors;
+  }
   const bday = isBirthday(c);
   if (bday) {
     validateBirthday(c, need, checkMedia);
@@ -334,6 +341,7 @@ export function deriveConfig(c) {
   // Hafta kuni UTC bo'yicha hisoblanadi — foydalanuvchi vaqt zonasi ta'sir qilmaydi.
   const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 
+  if (isNewYear(c)) return deriveNewYear(c, { y, m, d, start, end, weekday, tz, MONTHS, WEEKDAYS });
   if (isBirthday(c)) return deriveBirthday(c, { y, m, d, start, end, weekday, tz });
 
   // Kuyov ismi yashirilgan (qiz uzatish): hamma joyda faqat kelin ismi

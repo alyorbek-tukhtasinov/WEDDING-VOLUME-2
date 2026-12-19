@@ -7,8 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR, ROOT, readSite, STATUS, promoAmount } from './data.js';
 import { MUSIC_LIBRARY, findTrack } from '../src/lib/music.js';
-import { tg, tgUpload, tgDownload, previewButton, siteUrlOf, siteDomain, fmtSum, PRICE } from './telegram.js';
-import { save, saveBirthday, saveBotPhoto, APP_TEMPLATES, BDAY_TEMPLATES, BDAY_SLOTS, MAX_BDAY_PHOTOS } from './app-api.js';
+import { tg, tgUpload, tgDownload, previewButton, siteUrlOf, siteDomain, fmtSum, PRICE, NY_PRICE, nyOpen } from './telegram.js';
+import { NY_TEMPLATES, findNyTemplate, RELATIONS, findRelation, NY_LIMITS, parseRecipientName, cleanText, charCount, fillGreeting, pickGreeting, isNewYear } from '../src/lib/newyear.js';
+import { listNyTracks, findNyTrack, nyTrackPath, setNyTrackFileId } from './ny-music.js';
+import { save, saveBirthday, saveBotPhoto, saveNewYear, saveNyPhoto, APP_TEMPLATES, BDAY_TEMPLATES, BDAY_SLOTS, MAX_BDAY_PHOTOS } from './app-api.js';
 import { EVENTS, findEvent } from '../src/lib/events.js';
 import { parseMapInput, googleLink, yandexLink } from '../src/lib/maps.js';
 import { MONTHS, validateConfig, isValidDate, ageOf } from '../src/lib/config.js';
@@ -36,7 +38,10 @@ export const BDESIGNS = [
   ['yulduz', '✨ Yulduzlardan yaralgan — qizga tabrik', 'demo-yulduz'],
   ['sevgi', '💌 Sevgi kundaligi — sevgilingizga', 'demo-sevgi'],
 ].filter(([id]) => BDAY_TEMPLATES.includes(id));
-const designTitle = (id) => [...DESIGNS, ...BDESIGNS].find(([d]) => d === id)?.[1] || id;
+// Yangi yil tabriklari (faqat tayyorlari)
+export const NYDESIGNS = NY_TEMPLATES.filter((t) => t.ready).map((t) => [t.id, `${t.emoji} ${t.title}`, t.demo]);
+const isNyT = (id) => NY_TEMPLATES.some((t) => t.id === id);
+const designTitle = (id) => [...DESIGNS, ...BDESIGNS, ...NYDESIGNS].find(([d]) => d === id)?.[1] || id;
 const isBdayT = (id) => BDAY_TEMPLATES.includes(id);
 const isParty = (w) => w.data.template === 'klassik';
 const demoLinks = (list) => list.map(([, t, demo]) => (siteDomain() ? `<a href="https://${demo}.${siteDomain()}">${esc(t.split(' — ')[0])}</a>` : esc(t))).join(' · ');
@@ -318,9 +323,12 @@ async function sendTrackPreview(chatId, id) {
 // Boshlanish: to'y yoki tug'ilgan kun
 Object.assign(STEPS, {
   kind: {
-    ask: () => ['✨ <b>Qanday taklifnoma kerak?</b>', kb([[{ text: '💍 To‘y va marosimlar', callback_data: 'wz:kind:wedding' }], [{ text: '🎂 Tug‘ilgan kun', callback_data: 'wz:kind:bday' }]])],
+    ask: (w) => [
+      '✨ <b>Qanday taklifnoma kerak?</b>',
+      kb([[{ text: '💍 To‘y va marosimlar', callback_data: 'wz:kind:wedding' }], [{ text: '🎂 Tug‘ilgan kun', callback_data: 'wz:kind:bday' }], ...(w.nyOk ? [[{ text: '🎄 Yangi yil tabrigi', callback_data: 'wz:kind:ny' }]] : [])]),
+    ],
     cb: (w, v) => {
-      if (!['wedding', 'bday'].includes(v)) return 'Tugmadan tanlang';
+      if (!['wedding', 'bday', ...(w.nyOk ? ['ny'] : [])].includes(v)) return 'Tugmadan tanlang';
       w.data.kind = v;
       return true;
     },
@@ -379,10 +387,196 @@ Object.assign(STEPS, {
 const ORDER = ['template', 'eventType', 'groom', 'bride', 'date', 'time', 'venue', 'address'];
 const BORDER_PARTY = ['btemplate', 'name', 'birthDate', 'date', 'time', 'venue', 'address'];
 const BORDER_GIFT = ['btemplate', 'name', 'birthDate', 'date', 'from', 'photos'];
-const orderOf = (w) => (w.data.kind === 'bday' ? (isParty(w) ? BORDER_PARTY : BORDER_GIFT) : ORDER);
+const NY_ORDER = ['nytemplate', 'relation', 'nyname', 'nyfrom', 'nymsg', 'nyphotos', 'nymusic'];
+const orderOf = (w) => (w.data.kind === 'ny' ? NY_ORDER : w.data.kind === 'bday' ? (isParty(w) ? BORDER_PARTY : BORDER_GIFT) : ORDER);
+
+/* ------------------------------------ Yangi yil tabrigi ------------------------------------ */
+// Tayyor tabriklar banki (egasi tasdiqlagan fayl). Yo'q bo'lsa — faqat «✍️ O'zim yozaman».
+let bankCache = null;
+function nyBank() {
+  if (bankCache) return bankCache;
+  try {
+    bankCache = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'lib', 'ny-bank.json'), 'utf8'));
+  } catch {
+    bankCache = {};
+  }
+  return bankCache;
+}
+export const resetNyBank = () => (bankCache = null);
+const hasBank = (rel) => (nyBank()[rel] || []).length > 0;
+const nyTrackTitle = (id) => (!id || id === 'none' ? '🔇 Musiqasiz' : findNyTrack(id)?.title || '—');
+const preview = (t, n = 90) => {
+  const s = String(t || '').replace(/\s+/g, ' ').trim();
+  return charCount(s) > n ? `${[...s].slice(0, n).join('')}…` : s;
+};
+
+/** Bankdan navbatdagi matn (oldin ko'rsatilganlardan boshqasi) — "stay" javobi bilan */
+function offerGreeting(w) {
+  const rel = w.data.relation;
+  const seen = w.data.seen || [];
+  const g = pickGreeting(nyBank(), rel, { exclude: seen });
+  if (!g) return 'Bu toifa uchun tayyor matn hali yoʻq — «✍️ Oʻzim yozaman» ni tanlang.';
+  w.data.seen = [...seen.slice(-20), g.id];
+  w.data.pending = { id: g.id, text: fillGreeting(g.text, { name: w.data.name }) };
+  return {
+    stay: true,
+    send: [
+      `✨ <b>Tayyor tabrik</b>\n\n<i>${esc(w.data.pending.text)}</i>`,
+      kb([[{ text: '✅ Shu matn', callback_data: 'wz:nymsg:ok' }], [{ text: '🔄 Boshqasi', callback_data: 'wz:nymsg:next' }, { text: '✍️ Oʻzim yozaman', callback_data: 'wz:nymsg:own' }]]),
+    ],
+  };
+}
+
+Object.assign(STEPS, {
+  nytemplate: {
+    ask: () => [
+      `🎄 <b>Yangi yil tabrigi — dizaynni tanlang</b>\n\nBu — yaqiningizga yuboradigan <b>shaxsiy tabrik sayti</b>: animatsiya, musiqa, ism va tabrikingiz.\nNamunalar: ${demoLinks(NYDESIGNS)}\n\nNarxi: <b>${fmtSum(NY_PRICE())}</b> — avval bepul koʻrasiz.`,
+      kb(NYDESIGNS.map(([id, t]) => [{ text: t, callback_data: `wz:nytemplate:${id}` }])),
+    ],
+    cb: (w, v) => (NYDESIGNS.some(([id]) => id === v) ? ((w.data.template = v), true) : 'Dizaynni tugmadan tanlang'),
+  },
+  relation: {
+    ask: () => {
+      const rows = [];
+      for (let i = 0; i < RELATIONS.length; i += 2) rows.push(RELATIONS.slice(i, i + 2).map((r) => ({ text: r.label, callback_data: `wz:relation:${r.id}` })));
+      return ['💌 <b>Kimga?</b>', kb(rows)];
+    },
+    cb: (w, v) => {
+      if (!findRelation(v)) return 'Tugmadan tanlang';
+      // Toifa o'zgarsa — bankdan olingan matn ham yangilanishi kerak
+      if (w.edit && w.data.relation !== v && w.data.messageSource === 'bank') w.after = 'nymsg';
+      w.data.relation = v;
+      return true;
+    },
+  },
+  nyname: {
+    ask: () => [`✍️ <b>Ismini yozing</b> (tabrik kimga)\n\nMasalan: <i>Madina</i> yoki <i>Onajonim</i> · ${NY_LIMITS.name} belgigacha`],
+    text: (w, t) => {
+      const n = parseRecipientName(t);
+      if (!n) return `Ism 2–${NY_LIMITS.name} belgi boʻlsin, raqamsiz. Qaytadan yozing:`;
+      w.data.name = n;
+      // Bankdan olingan matndagi ism ham yangilanadi
+      if (w.data.messageSource === 'bank' && w.data.bankId) {
+        const g = (nyBank()[w.data.relation] || []).find((x) => x.id === w.data.bankId);
+        if (g) w.data.message = fillGreeting(g.text, { name: n });
+      }
+      return true;
+    },
+  },
+  nyfrom: {
+    ask: () => [`🖋 <b>Kimdan?</b> Tabrik ostida imzo boʻlib chiqadi\n\nMasalan: <i>Oʻgʻlingiz Jasurdan</i> · ${NY_LIMITS.from} belgigacha`, kb([[{ text: SKIP, callback_data: 'wz:nyfrom:-' }]])],
+    text: (w, t) => {
+      const v = cleanText(t);
+      const n = charCount(v);
+      if (n < 2) return 'Kamida 2 belgi yozing (yoki oʻtkazib yuboring):';
+      if (n > NY_LIMITS.from) return `${n - NY_LIMITS.from} belgi ortiq — ${NY_LIMITS.from} belgigacha qisqartirib yozing:`;
+      w.data.from = v;
+      return true;
+    },
+    cb: (w) => ((w.data.from = ''), true),
+  },
+  nymsg: {
+    ask: (w) =>
+      w.data.msgMode === 'own'
+        ? [`✍️ <b>Tabrik matnini yozing</b>\n\n${NY_LIMITS.message} belgigacha. Emoji va qator boʻlinishlari saqlanadi.`]
+        : [
+            `💬 <b>Tabrik matni</b>\n\n«✨ Tayyor tabrik» — ${esc(findRelation(w.data.relation)?.label.toLowerCase() || '')} mos matnni tanlaysiz (yoqmasa — «🔄 Boshqasi»).\n«✍️ Oʻzim yozaman» — oʻz soʻzlaringiz bilan.`,
+            kb([...(hasBank(w.data.relation) ? [[{ text: '✨ Tayyor tabrik', callback_data: 'wz:nymsg:bank' }]] : []), [{ text: '✍️ Oʻzim yozaman', callback_data: 'wz:nymsg:own' }]]),
+          ],
+    cb: (w, v) => {
+      if (v === 'bank' || v === 'next') return offerGreeting(w);
+      if (v === 'own') {
+        w.data.msgMode = 'own';
+        return { stay: true, ask: true };
+      }
+      if (v === 'ok' && w.data.pending) {
+        w.data.message = w.data.pending.text;
+        w.data.messageSource = 'bank';
+        w.data.bankId = w.data.pending.id;
+        delete w.data.pending;
+        delete w.data.msgMode;
+        return true;
+      }
+      return 'Tugmadan tanlang';
+    },
+    text: (w, t) => {
+      if (w.data.msgMode !== 'own') return 'Avval tugmani tanlang: «✨ Tayyor tabrik» yoki «✍️ Oʻzim yozaman» 👆';
+      const m = cleanText(t, { multiline: true });
+      const n = charCount(m);
+      if (n < 10) return 'Tabrik juda qisqa — kamida 10 belgi yozing:';
+      if (n > NY_LIMITS.message) return `⚠️ ${n - NY_LIMITS.message} belgi ortiq (${n}/${NY_LIMITS.message}). Qisqartirib qayta yuboring:`;
+      w.data.message = m;
+      w.data.messageSource = 'custom';
+      delete w.data.bankId;
+      delete w.data.msgMode;
+      return true;
+    },
+  },
+  nyphotos: {
+    ask: () => [
+      `📷 <b>Suratlar</b> (ixtiyoriy, ${NY_LIMITS.photos} tagacha)\n\nBirgalikdagi yoki uning suratlarini yuboring — albom qilib ham boʻladi. Tugatgach «✅ Tayyor».`,
+      kb([[{ text: '✅ Tayyor', callback_data: 'wz:nyphotos:done' }, { text: SKIP, callback_data: 'wz:nyphotos:skip' }]]),
+    ],
+    text: () => 'Surat yuboring (📎 → Galereya) yoki «✅ Tayyor» / «⏭ Oʻtkazib yuborish» ni bosing.',
+    cb: (w, v) => {
+      if (v === 'skip') w.data.photos = [];
+      return true;
+    },
+  },
+  nymusic: {
+    skip: () => listNyTracks().length === 0,
+    ask: (w) => [
+      `🎵 <b>Musiqa</b>\n\nHozir: <i>${esc(nyTrackTitle(w.data.musicTrack))}</i>\n\nQoʻshiqni bosing — <b>eshitib koʻrasiz</b>, yoqsa «✅ Shu qoʻshiqni tanlash» ni bosing:`,
+      kb([
+        ...listNyTracks().map((t) => [{ text: `${w.data.musicTrack === t.id ? '✅' : '▶️'} ${t.title}`.slice(0, 60), callback_data: `wz:nymusic:p:${t.id}` }]),
+        [{ text: `${w.data.musicTrack === 'none' ? '✅ ' : ''}🔇 Musiqasiz`, callback_data: 'wz:nymusic:none' }],
+      ]),
+    ],
+    cb: (w, v) => (v === 'none' || findNyTrack(v) ? ((w.data.musicTrack = v), true) : 'Qoʻshiqni roʻyxatdan tanlang'),
+  },
+});
+
+/** Yangi yil qo'shig'ini eshittirish (Telegram'dagi nusxasi keyingi safar qayta ishlatiladi) */
+async function sendNyTrackPreview(chatId, id) {
+  const t = findNyTrack(id);
+  if (!t) return;
+  const caption = `🎵 <b>${esc(t.title)}</b>`;
+  const markup = kb([[{ text: '✅ Shu qoʻshiqni tanlash', callback_data: `wz:nymusic:${t.id}` }]]).reply_markup;
+  try {
+    if (t.fileId) return await tg('sendAudio', { chat_id: chatId, audio: t.fileId, caption, parse_mode: 'HTML', reply_markup: markup });
+    const r = await tgUpload('sendAudio', { chat_id: chatId, caption, parse_mode: 'HTML', title: t.title, reply_markup: markup }, { field: 'audio', path: nyTrackPath(t), name: path.basename(t.file) });
+    const fid = r?.audio?.file_id || r?.document?.file_id;
+    if (fid) setNyTrackFileId(t.id, fid);
+  } catch {
+    await send(chatId, `${caption}\n\n(Qoʻshiqni yuborib boʻlmadi — baribir tanlashingiz mumkin)`, { reply_markup: markup });
+  }
+}
+
+function nydataOf(c) {
+  return {
+    kind: 'ny',
+    template: c.template,
+    relation: c.recipient?.relation || 'dost',
+    name: c.recipient?.name || '',
+    from: c.from || '',
+    message: c.message || '',
+    messageSource: c.messageSource || 'custom',
+    bankId: c.bankId || '',
+    photos: [...(c.photos || [])],
+    musicTrack: c.musicTrack || 'none',
+  };
+}
+function nyinputOf(d) {
+  const input = { template: d.template, relation: d.relation, name: d.name, from: d.from || '' };
+  if (d.message) Object.assign(input, { message: d.message, messageSource: d.messageSource, bankId: d.bankId || '' });
+  if (Array.isArray(d.photos)) input.photos = d.photos;
+  if (d.musicTrack) input.musicTrack = d.musicTrack;
+  return input;
+}
 
 /* ------------------------------------ Config ↔ javoblar ------------------------------------ */
 function dataOf(c) {
+  if (isNewYear(c)) return nydataOf(c);
   if (isBdayT(c.template)) return bdataOf(c);
   const map = c.venue?.googleMaps || c.venue?.yandexMaps ? { googleMaps: c.venue.googleMaps || '', yandexMaps: c.venue.yandexMaps || '' } : null;
   return {
@@ -467,12 +661,13 @@ export function stepsLeft(w) {
 }
 /** "📝 Savol 3/8" — dizayn tanlashdan keyingi savollarda; birinchi yoziladigan savolda — qancha qolgani */
 function progressOf(w) {
-  if (w.edit || ['kind', 'template', 'btemplate'].includes(w.step)) return ['', ''];
+  if (w.edit || ['kind', 'template', 'btemplate', 'nytemplate'].includes(w.step)) return ['', ''];
   const order = activeOrder(w);
   const i = order.indexOf(w.step);
   if (i < 0) return ['', ''];
-  const head = `📝 <i>Savol ${i + 1}/${order.length}</i>\n`;
-  const tail = ['groom', 'name'].includes(w.step) ? `\n\n<i>Yana ${order.length - i - 1} ta qisqa savol — keyin taklifnomangizni bepul ko‘rasiz 👀</i>` : '';
+  const off = order[0] === 'nytemplate' ? 1 : 0; // dizayn tanlash savol hisoblanmaydi
+  const head = `📝 <i>Savol ${i + 1 - off}/${order.length - off}</i>\n`;
+  const tail = ['groom', 'name', 'relation'].includes(w.step) ? `\n\n<i>Yana ${order.length - i - 1} ta qisqa savol — keyin ${w.data.kind === 'ny' ? 'tabrigingizni' : 'taklifnomangizni'} bepul ko‘rasiz 👀</i>` : '';
   return [head, tail];
 }
 async function ask(chatId, w) {
@@ -493,8 +688,19 @@ function nextStep(w, from) {
 
 /** Yangi taklifnoma (tanlangan dizayn bilan — reklamadan kelganda) */
 export async function startWizard(chatId, user, template = '', introExtra = {}) {
-  const w = { slug: null, step: 'template', data: {}, edit: false };
-  if (DESIGNS.some(([id]) => id === template) || BDESIGNS.some(([id]) => id === template)) {
+  const w = { slug: null, step: 'template', data: {}, edit: false, nyOk: nyOpen(user.id) };
+  if (w.nyOk && (template === 'ny' || NYDESIGNS.some(([id]) => id === template))) {
+    w.data.kind = 'ny';
+    w.data.musicTrack = 'none';
+    if (template === 'ny') w.step = 'nytemplate';
+    else {
+      w.data.template = template;
+      w.step = 'relation';
+      await send(chatId, `🎄 Ajoyib! Dizayn: <b>${esc(designTitle(template))}</b>
+Bir necha savolga javob bering — tabrigingiz 2–3 daqiqada tayyor boʻladi.`, introExtra);
+    }
+    if (template === 'ny') await send(chatId, '🎄 <b>Yangi yil tabrigi</b> — bir necha savolga javob bering, 2–3 daqiqada tayyor boʻladi.', introExtra);
+  } else if (DESIGNS.some(([id]) => id === template) || BDESIGNS.some(([id]) => id === template)) {
     w.data.template = template;
     w.data.kind = isBdayT(template) ? 'bday' : 'wedding';
     w.step = w.data.kind === 'bday' ? 'name' : 'eventType';
@@ -509,13 +715,24 @@ export async function startWizard(chatId, user, template = '', introExtra = {}) 
 }
 
 async function advance(chatId, user, w, res) {
+  // Savolda qolish (masalan, bankdan boshqa matn ko'rsatish) — xabar yuboriladi, keyingi savolga o'tilmaydi
+  if (res && typeof res === 'object' && res.stay) {
+    setW(user.id, w);
+    if (res.send) return send(chatId, ...res.send);
+    if (res.ask) return ask(chatId, w);
+    return;
+  }
   if (res !== true) {
     if (!w.edit) track(user.id, 'wz_err', { s: w.step });
     return send(chatId, res);
   }
   // Bitta maydonni o'zgartirish — darhol saqlanadi
   let next;
-  if (w.step === 'kind') next = w.data.kind === 'bday' ? 'btemplate' : 'template';
+  if (w.step === 'kind') next = w.data.kind === 'bday' ? 'btemplate' : w.data.kind === 'ny' ? 'nytemplate' : 'template';
+  else if (w.edit && w.after) {
+    next = w.after;
+    delete w.after;
+  }
   else next = w.edit ? (w.step === 'voice' && w.data.voice === 'parents' ? 'hosts' : null) : nextStep(w, w.step);
   // Suratlar sayt papkasiga yoziladi — undan oldin qoralama yaratiladi
   if (next === 'photos' && !w.slug) {
@@ -528,7 +745,17 @@ async function advance(chatId, user, w, res) {
       return send(chatId, `⚠️ ${esc(err.message)}`);
     }
   }
-  if (next === 'photos') w.data.photos = [];
+  if (next === 'nyphotos' && !w.slug) {
+    try {
+      const r = await saveNewYear(user, { input: nyinputOf({ ...w.data, photos: undefined, musicTrack: undefined }) });
+      w.slug = r.slug;
+    } catch (err) {
+      track(user.id, 'wz_fail', { s: w.step, err: String(err.message).slice(0, 80) });
+      setW(user.id, null);
+      return send(chatId, `⚠️ ${esc(err.message)}`);
+    }
+  }
+  if (next === 'photos' || (next === 'nyphotos' && !w.edit)) w.data.photos = [];
   if (next) {
     w.step = next;
     setW(user.id, w);
@@ -541,7 +768,9 @@ async function finish(chatId, user, w) {
   let r;
   try {
     r =
-      w.data.kind === 'bday'
+      w.data.kind === 'ny'
+        ? await saveNewYear(user, { ...(w.slug ? { slug: w.slug } : {}), input: nyinputOf(w.data) })
+        : w.data.kind === 'bday'
         ? await saveBirthday(user, { ...(w.slug ? { slug: w.slug } : {}), input: binputOf(w.data) })
         : await save(user, { ...(w.slug ? { slug: w.slug } : {}), config: inputOf(w.data) });
   } catch (err) {
@@ -551,7 +780,7 @@ async function finish(chatId, user, w) {
   }
   setW(user.id, null);
   if (!w.edit) track(user.id, 'wz_done', { slug: r.slug, kind: w.data.kind || 'wedding', tpl: w.data.template || '' });
-  return showSummary(chatId, user, r.slug, w.edit ? '✅ Saqlandi.' : '🎉 Taklifnomangiz tayyor! Ko‘rib chiqing:');
+  return showSummary(chatId, user, r.slug, w.edit ? '✅ Saqlandi.' : w.data.kind === 'ny' ? '🎉 <b>Tabrigingiz tayyor!</b> Koʻrib chiqing:' : '🎉 Taklifnomangiz tayyor! Ko‘rib chiqing:');
 }
 
 /** Xarita: aniq nuqta (joylashuv yoki xarita havolasi) yoki manzil bo'yicha qidiruv */
@@ -564,6 +793,7 @@ const mapLine = (c) => {
 export async function showSummary(chatId, user, slug, title = '') {
   const s = readSite(slug);
   if (!s || String(s.meta.owner?.id) !== String(user.id)) return send(chatId, 'Taklifnoma topilmadi.');
+  if (isNewYear(s.config)) return nySummary(chatId, s, title);
   const c = s.config;
   const d = dataOf(c);
   const paid = s.meta.status === STATUS.paid;
@@ -619,6 +849,45 @@ export async function showSummary(chatId, user, slug, title = '') {
   return send(chatId, lines.join('\n').trim(), kb(rows));
 }
 
+/** Yangi yil tabrigi xulosasi */
+async function nySummary(chatId, s, title) {
+  const c = s.config;
+  const paid = s.meta.status === STATUS.paid;
+  const errors = validateConfig(c);
+  const lines = [
+    title,
+    '',
+    `🎨 Dizayn: <b>${esc(designTitle(c.template))}</b>`,
+    `💌 Kimga: ${esc(findRelation(c.recipient?.relation)?.label || '—')}`,
+    `✨ Ismi: <b>${esc(c.recipient?.name || '—')}</b>`,
+    `🖋 Kimdan: ${c.from ? esc(c.from) : '—'}`,
+    `💬 Matn: <i>${c.message ? esc(preview(c.message)) : '—'}</i>`,
+    `📷 Suratlar: ${(c.photos || []).length || 'yoʻq'}`,
+    `🎵 Musiqa: ${esc(c.musicTitle && c.musicTrack !== 'none' ? c.musicTitle : nyTrackTitle(c.musicTrack))}`,
+  ];
+  if (paid) lines.push('', `🔗 ${siteUrlOf(s.slug)}`);
+  else {
+    if (errors.length) lines.push('', `⚠️ Toʻldirilmagan: ${esc(errors[0])}`);
+    lines.push('', `💰 Narxi: <b>${fmtSum(s.meta.price || NY_PRICE())}</b> — avval bepul koʻring, yoqsa toʻlaysiz.`, 'Toʻlovgacha saytda «NAMUNA» belgisi turadi.');
+  }
+  const view = previewButton(paid ? '🌐 Saytni ochish' : '👀 Koʻrib chiqish', s.slug, { paid });
+  const rows = [];
+  if (view) rows.push([view]);
+  rows.push([{ text: '✏️ Oʻzgartirish', callback_data: `wz:menu:${s.slug}` }]);
+  if (!paid && s.meta.status !== STATUS.receipt) rows.push([{ text: '💳 Toʻlov qilish', callback_data: `pay:${s.slug}` }]);
+  return send(chatId, lines.join('\n').trim(), kb(rows));
+}
+
+const NYEDITABLE = [
+  ['nytemplate', '🎨 Dizayn'],
+  ['relation', '💌 Kimga'],
+  ['nyname', '✨ Ism'],
+  ['nyfrom', '🖋 Kimdan'],
+  ['nymsg', '💬 Tabrik matni'],
+  ['nyphotos', '📷 Suratlar'],
+  ['nymusic', '🎵 Musiqa'],
+];
+
 const EDITABLE = [
   ['template', '🎨 Dizayn', true],
   ['eventType', '🎉 Marosim', true],
@@ -663,7 +932,7 @@ async function editMenu(chatId, user, slug) {
   const s = readSite(slug);
   if (!s || String(s.meta.owner?.id) !== String(user.id)) return;
   const paid = s.meta.status === STATUS.paid;
-  const list = isBdayT(s.config.template) ? BEDITABLE[s.config.template === 'klassik' ? 'klassik' : 'gift'] : EDITABLE;
+  const list = isNewYear(s.config) ? NYEDITABLE.filter(([f]) => f !== 'nymusic' || listNyTracks().length) : isBdayT(s.config.template) ? BEDITABLE[s.config.template === 'klassik' ? 'klassik' : 'gift'] : EDITABLE;
   // To'langan saytda dizayn va marosim turi o'zgarmaydi (sayt boshidan qayta tuziladi)
   const items = list.filter(([, , draftOnly]) => !(draftOnly && paid));
   const rows = [];
@@ -687,7 +956,7 @@ export async function onWizardCallback(cb) {
     const s = readSite(a);
     if (!s || String(s.meta.owner?.id) !== String(user.id) || !STEPS[b]) return true;
     const w = { slug: a, step: b, data: dataOf(s.config), edit: true };
-    if (b === 'photos') w.data.photos = [];
+    if (b === 'photos' || b === 'nyphotos') w.data.photos = [];
     setW(user.id, w);
     await ask(chatId, w);
     return true;
@@ -703,6 +972,7 @@ export async function onWizardCallback(cb) {
   }
   // Qo'shiqni eshitib ko'rish (ro'yxat tugmalari o'z joyida qoladi)
   if (kind === 'music' && a === 'p') return (await sendTrackPreview(chatId, b), true);
+  if (kind === 'nymusic' && a === 'p') return (await sendNyTrackPreview(chatId, b), true);
   // Savolga tugma bilan javob
   const w = getW(user.id);
   if (!w || w.step !== kind || !STEPS[kind]?.cb) return true;
@@ -724,7 +994,7 @@ export async function onWizardMessage(msg) {
   }
   const step = STEPS[w.step];
   if (msg.photo || (msg.document && /^image\//.test(msg.document.mime_type || ''))) {
-    if (w.step !== 'photos') return false; // boshqa paytda — to'lov cheki bo'lishi mumkin
+    if (w.step !== 'photos' && w.step !== 'nyphotos') return false; // boshqa paytda — to'lov cheki bo'lishi mumkin
     return (await addPhoto(msg, w), true);
   }
   if (msg.location && step.location) return (await advance(msg.chat.id, msg.from, w, step.location(w, msg.location)), true);
@@ -741,15 +1011,18 @@ export async function onWizardMessage(msg) {
 
 /** Suhbatga yuborilgan surat → sayt media papkasiga */
 async function addPhoto(msg, w) {
-  if ((w.data.photos || []).length >= MAX_BDAY_PHOTOS) {
-    if (!msg.media_group_id || msg.media_group_id !== w.lastGroup) await send(msg.chat.id, `Ko‘pi bilan ${MAX_BDAY_PHOTOS} ta surat. «✅ Tayyor» tugmasini bosing.`, kb([[{ text: '✅ Tayyor', callback_data: 'wz:photos:done' }]]));
+  const ny = w.step === 'nyphotos';
+  const max = ny ? NY_LIMITS.photos : MAX_BDAY_PHOTOS;
+  const done = kb([[{ text: '✅ Tayyor', callback_data: `wz:${w.step}:done` }]]);
+  if ((getW(msg.from.id) || w).data.photos?.length >= max) {
+    if (!msg.media_group_id || msg.media_group_id !== w.lastGroup) await send(msg.chat.id, `Ko‘pi bilan ${max} ta surat. «✅ Tayyor» tugmasini bosing.`, done);
     w.lastGroup = msg.media_group_id || '';
     setW(msg.from.id, w);
     return;
   }
   try {
     const id = msg.photo ? msg.photo.at(-1).file_id : msg.document.file_id;
-    const name = saveBotPhoto(w.slug, await tgDownload(id));
+    const name = ny ? await saveNyPhoto(w.slug, await tgDownload(id)) : saveBotPhoto(w.slug, await tgDownload(id));
     // Albomdagi suratlar ketma-ket keladi — holat har safar yangidan o'qiladi
     const cur = getW(msg.from.id) || w;
     cur.data.photos = [...(cur.data.photos || []), name];
@@ -757,7 +1030,9 @@ async function addPhoto(msg, w) {
     const sameGroup = msg.media_group_id && msg.media_group_id === cur.lastGroup;
     cur.lastGroup = msg.media_group_id || '';
     setW(msg.from.id, cur);
-    if (!sameGroup) await send(msg.chat.id, `✅ Surat qabul qilindi. Yana yuboring yoki «✅ Tayyor».`, kb([[{ text: '✅ Tayyor', callback_data: 'wz:photos:done' }]]));
+    if (cur.data.photos.length > max) cur.data.photos = cur.data.photos.slice(0, max);
+    setW(msg.from.id, cur);
+    if (!sameGroup) await send(msg.chat.id, `✅ Surat qabul qilindi${ny ? ` (${n}/${max})` : ''}. Yana yuboring yoki «✅ Tayyor».`, done);
     else if (n) {
       /* albom — bitta javob yetarli */
     }

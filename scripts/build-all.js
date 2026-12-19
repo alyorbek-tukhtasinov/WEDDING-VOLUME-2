@@ -244,7 +244,7 @@ for (const site of listSites().filter((s) => s.meta.status === STATUS.paid)) {
     continue;
   }
   try {
-    if (!fs.existsSync(path.join(builtDir(slug), 'index.html'))) buildOne(slug, { domain });
+    if (!fs.existsSync(path.join(builtDir(slug), 'index.html'))) await buildOne(slug, { domain });
     fs.rmSync(path.join(out, slug), { recursive: true, force: true });
     fs.symlinkSync(builtDir(slug), path.join(out, slug));
     linked++;

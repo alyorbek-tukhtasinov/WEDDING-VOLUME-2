@@ -1,6 +1,7 @@
 // Telegram: Mini App imzosini tekshirish va Bot API chaqiruvlari (tashqi kutubxonasiz).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { newYearDate } from '../src/lib/newyear.js';
 
 const env = (k, d = '') => (process.env[k] || d).trim();
 export const BOT_TOKEN = () => env('BOT_TOKEN');
@@ -110,6 +111,17 @@ export const adminIds = () =>
 export const isAdmin = (id) => adminIds().includes(String(id));
 
 export const PRICE = () => Number(env('PRICE', '70000').replace(/\D/g, '')) || 70000;
+/** Yangi yil tabrigi narxi (chegirmalar qo'llanmaydi) */
+export const NY_PRICE = () => Number(env('NY_PRICE', '15000').replace(/\D/g, '')) || 15000;
+/**
+ * «🎄 Yangi yil tabrigi» kimga ochiq: NY_OPEN=1 — hammaga (NY_UNTIL sanasigacha, standart 15-yanvar),
+ * aks holda faqat adminlarga (sinov). Mavsum tugagach menyudan yo'qoladi, mavjud tabriklar ishlayveradi.
+ */
+export const nyOpen = (userId) => {
+  const until = env('NY_UNTIL', '') || `${newYearDate().slice(0, 4)}-01-15`;
+  if (new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10) > until) return false;
+  return env('NY_OPEN') === '1' || isAdmin(userId);
+};
 export const fmtSum = (n) => `${String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} so‘m`;
 
 /**

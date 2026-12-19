@@ -86,7 +86,11 @@ function weddingPlugin(client, template) {
       // yz shablonida alohida rasm tanlanmagan bo'lsa — bosh sahifadagi surat
       // Tug'ilgan kun saytlarida — juftlikning o'z surati (muqova, maktub yoki birinchi xotira)
       const bdayPhoto = ['tort', 'sevgi', 'yulduz', 'klassik'].includes(template) && (config.photos?.cover || config.photos?.portrait || config.photos?.letter || (config.memories || []).find((m) => m?.photo)?.photo);
-      const ogImage = config.seo?.ogImage
+      // Yangi yil tabrigi: serverda yasalgan rasm (media/og.jpg — scripts/ny-og.js), bo'lmasa shablon rasmi
+      const nyOg = config.kind === 'newyear' ? (client.mediaFiles.includes('og.jpg') ? '/media/og.jpg' : `/images/og-${template}.jpg`) : '';
+      const ogImage = nyOg
+        ? nyOg
+        : config.seo?.ogImage
         ? `/media/${config.seo.ogImage}`
         : bdayPhoto
           ? `/media/${bdayPhoto}`

@@ -13,7 +13,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { tg, tgUpload, BOT_TOKEN, adminIds, isAdmin, appUrl, siteUrlOf, siteDomain, PRICE, VIDEO_PRICE, fmtSum } from './telegram.js';
+import { tg, tgUpload, tgDownload, BOT_TOKEN, adminIds, isAdmin, appUrl, siteUrlOf, siteDomain, PRICE, VIDEO_PRICE, NY_PRICE, nyOpen, fmtSum } from './telegram.js';
+import { isNewYear, NY_TEMPLATES } from '../src/lib/newyear.js';
+import { listNyTracks, addNyTrack, removeNyTrack, NY_AUDIO } from './ny-music.js';
 import { DATA_DIR, ensureDirs, listSites, readSite, writeSite, updateMeta, removeSite, takeQueue, sitesOf, STATUS, enqueue, recordLead, readLeads, touchLead, promoAmount } from './data.js';
 import { startWizard, onWizardCallback, onWizardMessage, cancelWizard, showSummary } from './bot-wizard.js';
 import { validateConfig } from '../src/lib/config.js';
@@ -39,7 +41,11 @@ const prettyDate = (iso) => {
   return y ? `${d}-${MONTHS[m - 1]} ${y}` : '';
 };
 const namesOf = (c) =>
-  c.person?.name ? `${c.person.name} — tug‘ilgan kun` : c.couple?.showGroom === false || !c.couple?.groom ? c.couple?.bride || '' : `${c.couple.groom} & ${c.couple.bride}`;
+  isNewYear(c)
+    ? `${c.recipient?.name || ''} — Yangi yil tabrigi`
+    : c.person?.name ? `${c.person.name} — tug‘ilgan kun` : c.couple?.showGroom === false || !c.couple?.groom ? c.couple?.bride || '' : `${c.couple.groom} & ${c.couple.bride}`;
+/** Ro'yxatlar uchun belgi va tur nomi */
+const kindOf = (c) => (isNewYear(c) ? { icon: '🎄', title: 'Yangi yil tabrigi' } : c.person ? { icon: '🎂', title: 'Tug‘ilgan kun' } : findEvent(c.eventType));
 const STATUS_TEXT = {
   draft: '📝 Tayyorlanmoqda',
   awaiting: '💳 To‘lov kutilmoqda',
@@ -67,13 +73,15 @@ let BOT_USERNAME = '';
 
 const BTN = {
   create: '✨ Taklifnoma yaratish',
+  ny: '🎄 Yangi yil tabrigi',
   mine: '📂 Mening taklifnomalarim',
   demos: '👀 Namunalar',
   help: '💬 Yordam',
 };
-const mainKeyboard = () => ({
+const mainKeyboard = (uid) => ({
   // Taklifnoma oddiy suhbat orqali yaratiladi (Mini App mijozlarga tushunarsiz edi) — server/bot-wizard.js
-  keyboard: [[{ text: BTN.create }], [{ text: BTN.mine }, { text: BTN.demos }], [{ text: BTN.help }]],
+  // «🎄 Yangi yil tabrigi» — mavsumda (nyOpen) birinchi qatorda
+  keyboard: [...(uid && nyOpen(uid) ? [[{ text: BTN.ny }]] : []), [{ text: BTN.create }], [{ text: BTN.mine }, { text: BTN.demos }], [{ text: BTN.help }]],
   resize_keyboard: true,
   is_persistent: true,
 });
@@ -92,7 +100,10 @@ const DEMOS = [
   ['tort', '🎂 Tug‘ilgan kun: sehrli tort', 'demo-tort'],
   ['yulduz', '✨ Tug‘ilgan kun: yulduzlardan', 'demo-yulduz'],
   ['sevgi', '💌 Tug‘ilgan kun: sevgi kundaligi', 'demo-sevgi'],
+  // Yangi yil tabriklari (deep-link: ?start=ig_story_<shablon>)
+  ...NY_TEMPLATES.filter((t) => t.ready).map((t) => [t.id, `🎄 Yangi yil: ${t.title}`, t.demo]),
 ];
+const isNyDemo = (id) => NY_TEMPLATES.some((t) => t.id === id);
 
 /* ------------------------------------ Holat ------------------------------------ */
 function loadState() {
@@ -170,13 +181,15 @@ async function channelMember(userId) {
 }
 
 // Salomlashish ostidagi tugmalar (pastdagi menyu ko'p telefonda yopiq turadi — voronka: 70% yaratishni boshlamagan edi)
-const startButtons = () => ({ inline_keyboard: [[{ text: '✨ Bepul yaratib ko‘rish', callback_data: 'new:' }], [{ text: BTN.demos, callback_data: 'demos' }]] });
+const startButtons = (uid) => ({ inline_keyboard: [...(uid && nyOpen(uid) ? [[{ text: `🎄 Yangi yil tabrigi — ${fmtSum(NY_PRICE())}`, callback_data: 'new:ny' }]] : []), [{ text: '✨ Bepul yaratib ko‘rish', callback_data: 'new:' }], [{ text: BTN.demos, callback_data: 'demos' }]] });
 
 async function start(msg) {
   const payload = String(msg.text || '').split(/\s+/)[1] || '';
   if (recordLead(msg.from.id, payload, msg.from) && payload) log(`➕ yangi mijoz: ${msg.from.id} (${payload})`);
   const name = esc(msg.from?.first_name || '');
-  const t = templateOfPayload(payload.toLowerCase());
+  const t0 = templateOfPayload(payload.toLowerCase());
+  // Yangi yil dizayni — faqat mavsumda (yopiq bo'lsa oddiy salomlashish)
+  const t = t0 && isNyDemo(t0) && !nyOpen(msg.from.id) ? null : t0;
   await send(
     msg.chat.id,
     `Assalomu alaykum${name ? `, ${name}` : ''}! 🌸\n\n` +
@@ -184,7 +197,7 @@ async function start(msg) {
       `✨ Ismlar va sanani yozasiz — <b>2–3 daqiqada</b> taklifnomangizni <b>bepul ko‘rasiz</b>. Yoqsa, to‘laysiz: <b>${fmtSum(PRICE())}</b>.\n\n` +
       `⭐ Mijozlar fikri: ${REVIEWS_CHANNEL()}\n📢 Kanalimiz: ${MAIN_CHANNEL()}`,
     // Reklamadagi dizayn bilan kelganda — tugma keyingi xabarda (showDesign), bu yerda menyu
-    { reply_markup: t ? mainKeyboard() : startButtons() },
+    { reply_markup: t ? mainKeyboard(msg.from.id) : startButtons(msg.from.id) },
   );
   if (t) await showDesign(msg.chat.id, t);
 }
@@ -196,6 +209,10 @@ async function showDesign(chatId, id) {
   if (!demo) return;
   const rows = [[{ text: '👀 Namunani ochish', url: d ? `https://${demo[2]}.${d}` : 'https://t.me' }]];
   rows.push([{ text: '✨ Shu dizaynda bepul yaratish', callback_data: `new:${id}` }]);
+  if (isNyDemo(id))
+    return send(chatId, `🎄 Siz koʻrgan Yangi yil tabrigi: <b>${esc(demo[1].replace(/^🎄 Yangi yil: /, ''))}</b>\n\nAvval namunani ochib koʻring. Yaqiningizning ismi va tabrikingizni kiritsangiz — oʻz tabrigingizni <b>bepul koʻrasiz</b>, yoqsa toʻlaysiz: <b>${fmtSum(NY_PRICE())}</b>.`, {
+      reply_markup: { inline_keyboard: rows },
+    });
   await send(chatId, `Siz ko‘rgan dizayn: <b>${esc(demo[1])}</b>\n\nAvval namunani ochib ko‘ring. Ismlar, sana va to‘yxonangizni kiritsangiz — o‘z taklifnomangizni <b>bepul ko‘rib chiqasiz</b>, yoqsa to‘laysiz.`, {
     reply_markup: { inline_keyboard: rows },
   });
@@ -206,7 +223,7 @@ async function demos(msg) {
   await send(msg.chat.id, '👀 <b>Namunalar</b> — ochib ko‘ring, yoqqanini tanlaysiz:', {
     reply_markup: {
       inline_keyboard: [
-        ...DEMOS.map(([, title, slug]) => [{ text: title, url: d ? `https://${slug}.${d}` : 'https://t.me' }]),
+        ...DEMOS.filter(([id]) => !isNyDemo(id) || nyOpen(msg.from?.id)).map(([, title, slug]) => [{ text: title, url: d ? `https://${slug}.${d}` : 'https://t.me' }]),
         [{ text: BTN.create, callback_data: 'new:' }],
       ],
     },
@@ -222,7 +239,7 @@ async function help(msg) {
       `• Tayyor taklifnomani o‘zgartirish: «${BTN.mine}» → «✏️ O‘zgartirish» — o‘zgarishlar 1 daqiqada saytda bo‘ladi\n` +
       `• Mehmonlar javoblari: «${BTN.mine}» → «📊 Javoblar»\n\n` +
       (contact ? `Savol bo‘lsa, yozing: ${esc(contact)}` : 'Savol bo‘lsa, shu yerga yozing — javob beramiz.'),
-    { reply_markup: mainKeyboard() },
+    { reply_markup: mainKeyboard(msg.from?.id) },
   );
 }
 
@@ -230,6 +247,8 @@ function siteButtons(s) {
   const rows = [];
   if (s.meta.status === STATUS.paid) {
     rows.push([{ text: '🌐 Ochish', url: siteUrlOf(s.slug) }, { text: '✏️ O‘zgartirish', callback_data: `wz:menu:${s.slug}` }]);
+    // Yangi yil tabrigi: javoblar va video yo'q
+    if (isNewYear(s.config)) return { inline_keyboard: rows };
     rows.push([{ text: '📊 Javoblar', callback_data: `rsvp:${s.slug}` }]);
     const v = s.meta.video?.status;
     if (v === 'done') rows.push([{ text: '🎬 Videoni olish', callback_data: `vget:${s.slug}` }]);
@@ -249,10 +268,12 @@ async function mine(msg) {
     });
   }
   for (const s of list) {
-    const ev = s.config.person ? { icon: '🎂', title: 'Tug‘ilgan kun' } : findEvent(s.config.eventType);
+    const ev = kindOf(s.config);
     await send(
       msg.chat.id,
-      `${ev.icon} <b>${esc(namesOf(s.config))}</b>\n${esc(ev.title)} · ${prettyDate(s.config.event?.date)}${s.config.event?.time ? `, ${s.config.event.time}` : ''}\n` +
+      (isNewYear(s.config)
+        ? `🎄 <b>${esc(s.config.recipient?.name || '')}</b>\nYangi yil tabrigi\n`
+        : `${ev.icon} <b>${esc(namesOf(s.config))}</b>\n${esc(ev.title)} · ${prettyDate(s.config.event?.date)}${s.config.event?.time ? `, ${s.config.event.time}` : ''}\n`) +
         `Holat: ${STATUS_TEXT[s.meta.status] || s.meta.status}${s.config.paused ? ' (to‘xtatilgan)' : ''}` +
         (s.meta.status === STATUS.paid ? `\n🔗 ${siteUrlOf(s.slug)}` : '') +
         (VIDEO_TEXT[s.meta.video?.status] ? `\n🎬 Video: ${VIDEO_TEXT[s.meta.video.status]}` : ''),
@@ -266,7 +287,9 @@ async function mine(msg) {
 const CHANNEL_DISCOUNT = () => Math.max(0, Number(env('CHANNEL_DISCOUNT', '5000').replace(/\D/g, '')) || 0);
 /** To'lanadigan summa: sayt + (video) − kanal chegirmasi − maxsus chegirma (eslatma/admin) */
 const siteTotal = (s) =>
-  (s.meta.price || PRICE()) + (s.meta.video?.status === 'with-site' ? s.meta.video.price || VIDEO_PRICE() : 0) - (s.meta.discount?.amount || 0) - promoAmount(s.meta);
+  s.meta.noDiscount
+    ? s.meta.price || PRICE()
+    : (s.meta.price || PRICE()) + (s.meta.video?.status === 'with-site' ? s.meta.video.price || VIDEO_PRICE() : 0) - (s.meta.discount?.amount || 0) - promoAmount(s.meta);
 
 async function payInstructions(chatId, slug) {
   let s = readSite(slug);
@@ -277,7 +300,7 @@ async function payInstructions(chatId, slug) {
   // Kanalga obuna bo'lsa — chegirma; obunani bekor qilgan bo'lsa — olib tashlanadi (chek yuborilgach o'zgarmaydi)
   let member = null;
   if (!CHANNEL_DISCOUNT()) log(`💳 to'lov sahifasi: ${slug} · kanal chegirmasi o'chirilgan (CHANNEL_DISCOUNT=0)`);
-  if (CHANNEL_DISCOUNT() && s.meta.status !== STATUS.receipt) {
+  if (CHANNEL_DISCOUNT() && s.meta.status !== STATUS.receipt && !s.meta.noDiscount) {
     member = await channelMember(s.meta.owner?.id || chatId);
     log(`💳 to'lov sahifasi: ${slug} · kanal a'zoligi (${MAIN_CHANNEL()}): ${member === null ? 'tekshirib bo‘lmadi' : member ? 'a’zo' : 'a’zo emas'}`);
     if (member === true && !s.meta.discount) updateMeta(slug, (m) => ({ ...m, discount: { amount: CHANNEL_DISCOUNT(), reason: 'kanal', at: new Date().toISOString() } }));
@@ -285,17 +308,17 @@ async function payInstructions(chatId, slug) {
     s = readSite(slug);
   }
   // Maxsus chegirma muddati ichida to'lov sahifasi ochilsa — keyin ham amal qiladi (mijoz kechroq to'lasa ham)
-  if (promoAmount(s.meta) && !s.meta.promo.locked && s.meta.status !== STATUS.receipt) {
+  if (!s.meta.noDiscount && promoAmount(s.meta) && !s.meta.promo.locked && s.meta.status !== STATUS.receipt) {
     updateMeta(slug, (m) => ({ ...m, promo: { ...m.promo, locked: true } }));
     s = readSite(slug);
   }
-  const promo = promoAmount(s.meta);
+  const promo = s.meta.noDiscount ? 0 : promoAmount(s.meta);
   const card = env('PAY_CARD');
   const holder = env('PAY_CARD_HOLDER');
   const note = env('PAY_NOTE');
   const price = s.meta.price || PRICE();
   const withVideo = s.meta.video?.status === 'with-site';
-  const disc = s.meta.discount?.amount || 0;
+  const disc = s.meta.noDiscount ? 0 : s.meta.discount?.amount || 0;
   const total = siteTotal(s);
   const offer = member === false && !disc;
   await send(
@@ -318,7 +341,7 @@ async function payInstructions(chatId, slug) {
     {
       reply_markup: offer
         ? { inline_keyboard: [[{ text: '📢 Kanalga obuna bo‘lish', url: channelUrl(MAIN_CHANNEL()) }], [{ text: `✅ Obuna bo‘ldim — ${fmtSum(CHANNEL_DISCOUNT())} chegirma`, callback_data: `paysub:${slug}` }]] }
-        : mainKeyboard(),
+        : mainKeyboard(chatId),
     },
   );
 }
@@ -341,7 +364,7 @@ async function videoPayInstructions(chatId, slug) {
       (card ? `Karta: <code>${esc(card)}</code>\n` : '') +
       (holder ? `Egasi: ${esc(holder)}\n` : '') +
       `\nTo‘lov qilib, <b>chek rasmini shu chatga yuboring</b> 📸 — tasdiqlangach video 10–20 daqiqada tayyor bo‘ladi.`,
-    { reply_markup: mainKeyboard() },
+    { reply_markup: mainKeyboard(chatId) },
   );
 }
 
@@ -355,7 +378,7 @@ async function onReceipt(msg) {
   }
   waiting.sort((a, b) => (a.at < b.at ? 1 : -1));
   if (!waiting.length) {
-    return send(msg.chat.id, 'Hozir to‘lov kutilayotgan taklifnoma yo‘q. Avval taklifnomani yarating va «💳 To‘lov qilish»ni bosing 🙂', { reply_markup: mainKeyboard() });
+    return send(msg.chat.id, 'Hozir to‘lov kutilayotgan taklifnoma yo‘q. Avval taklifnomani yarating va «💳 To‘lov qilish»ni bosing 🙂', { reply_markup: mainKeyboard(userId) });
   }
   const { s, kind } = waiting[0];
   const photo = msg.photo?.at(-1)?.file_id;
@@ -364,9 +387,9 @@ async function onReceipt(msg) {
   if (kind === 'video') return onVideoReceipt(msg, s, receipt);
   updateMeta(s.slug, (m) => ({ ...m, status: STATUS.receipt, receipt }));
   track(userId, 'receipt', { slug: s.slug });
-  await send(msg.chat.id, '🧾 Chek qabul qilindi! Tekshirib, tez orada tasdiqlaymiz. Odatda bu bir necha daqiqa oladi ⏳', { reply_markup: mainKeyboard() });
+  await send(msg.chat.id, '🧾 Chek qabul qilindi! Tekshirib, tez orada tasdiqlaymiz. Odatda bu bir necha daqiqa oladi ⏳', { reply_markup: mainKeyboard(userId) });
 
-  const ev = s.config.person ? { icon: '🎂', title: 'Tug‘ilgan kun' } : findEvent(s.config.eventType);
+  const ev = kindOf(s.config);
   const owner = s.meta.owner || {};
   const caption =
     `🧾 <b>Yangi to‘lov cheki</b>\n\n` +
@@ -392,7 +415,7 @@ async function onReceipt(msg) {
 
 async function onVideoReceipt(msg, s, receipt) {
   updateMeta(s.slug, (m) => ({ ...m, video: { ...m.video, status: 'receipt', receipt } }));
-  await send(msg.chat.id, '🧾 Video uchun chek qabul qilindi! Tasdiqlangach, video tayyorlanadi ⏳', { reply_markup: mainKeyboard() });
+  await send(msg.chat.id, '🧾 Video uchun chek qabul qilindi! Tasdiqlangach, video tayyorlanadi ⏳', { reply_markup: mainKeyboard(msg.from.id) });
   const owner = s.meta.owner || {};
   const caption =
     `🧾 <b>🎬 Video uchun chek</b>\n\n${esc(namesOf(s.config))}\n💰 ${fmtSum(s.meta.video?.price || VIDEO_PRICE())}\n` +
@@ -811,7 +834,7 @@ async function submitReview(userId, slug, text = '') {
   if (!s || s.meta.review?.status !== 'rated') return;
   const r = { ...s.meta.review, text: String(text).slice(0, 700), status: 'pending', at: new Date().toISOString() };
   updateMeta(slug, (m) => ({ ...m, review: r }));
-  await send(userId, 'Rahmat! Fikringiz biz uchun juda qadrli 🌸', { reply_markup: mainKeyboard() });
+  await send(userId, 'Rahmat! Fikringiz biz uchun juda qadrli 🌸', { reply_markup: mainKeyboard(userId) });
   const head = `⭐ <b>Otziv</b> — ${esc(namesOf(s.config))} (${esc(s.meta.owner?.name || '')})\n${'⭐'.repeat(r.rating)}${r.text ? `\n\n«${esc(r.text)}»` : ''}`;
   if (r.rating >= 4) {
     await toAdmins(head, { reply_markup: { inline_keyboard: [[{ text: '✅ Kanalga joylash', callback_data: `rvok:${slug}` }, { text: '❌ Joylamaslik', callback_data: `rvno:${slug}` }]] } });
@@ -828,7 +851,7 @@ async function onReviewDecision(cb, ok, slug) {
   let note = '❌ Joylanmadi';
   if (ok) {
     const owner = String(s.meta.owner?.name || '').split(' ')[0] || 'Mijozimiz';
-    const ev = s.config.person ? { icon: '🎂', title: 'Tug‘ilgan kun' } : findEvent(s.config.eventType);
+    const ev = kindOf(s.config);
     const text =
       `${'⭐'.repeat(r.rating)}\n\n` +
       (r.text ? `«${esc(r.text)}»\n\n` : '') +
@@ -870,6 +893,35 @@ function cleanup(st) {
       removeSite(s.slug);
       log(`tozalandi: ${s.slug} (${DRAFT_DAYS()} kundan beri to'lanmagan qoralama)`);
     }
+  }
+}
+
+/* ------------------------------------ Yangi yil musiqasi (admin) ------------------------------------ */
+// Admin botga audio fayl yuboradi (izohiga — qo'shiq nomi) → «🎄 Yangi yil tabrigi» musiqalari ro'yxatiga qo'shiladi.
+const isAudioMsg = (msg) => !!msg.audio || (msg.document && (/^audio\//.test(msg.document.mime_type || '') || /\.(mp3|m4a|ogg)$/i.test(msg.document.file_name || '')));
+
+async function nyMusicMenu(chatId) {
+  const list = listNyTracks();
+  await send(
+    chatId,
+    `🎵 <b>Yangi yil tabriklari musiqasi</b> (${list.length} ta)\n\n` +
+      (list.length ? list.map((t, i) => `${i + 1}. ${esc(t.title)}`).join('\n') : '<i>Hali qoʻshiq yoʻq — mijozlarga «🔇 Musiqasiz» taklif qilinadi.</i>') +
+      `\n\n➕ <b>Qoʻshish:</b> MP3/M4A faylni shu chatga yuboring, <b>izohiga qoʻshiq nomini</b> yozing (masalan: <i>Jingle Bells — pianino</i>). 20 MB gacha.\n` +
+      `Faqat ishlatish huquqi bor musiqalarni qoʻshing.`,
+    { reply_markup: { inline_keyboard: list.map((t) => [{ text: `🗑 ${t.title}`.slice(0, 60), callback_data: `nym:del:${t.id}` }]) } },
+  );
+}
+
+async function onAdminAudio(msg) {
+  const a = msg.audio || msg.document;
+  if ((a.file_size || 0) > 20e6) return send(msg.chat.id, '⚠️ Fayl 20 MB dan katta — kichikroq fayl yuboring.');
+  const title = String(msg.caption || '').trim() || [msg.audio?.performer, msg.audio?.title].filter(Boolean).join(' — ') || String(a.file_name || '').replace(/\.[a-z0-9]+$/i, '');
+  try {
+    const t = addNyTrack(await tgDownload(a.file_id, { maxBytes: 20e6 }), title, { fileId: msg.audio ? a.file_id : '', addedBy: msg.from.id });
+    log(`🎵 yangi yil qo'shig'i qo'shildi: ${t.id} (${t.title})`);
+    await send(msg.chat.id, `✅ Qoʻshildi: <b>${esc(t.title)}</b>\nEndi mijozlar uni «🎵 Musiqa» savolida tanlay oladi.`);
+  } catch (err) {
+    await send(msg.chat.id, `⚠️ Qoʻshib boʻlmadi: ${esc(err.message)}`);
   }
 }
 
@@ -950,11 +1002,16 @@ async function onUpdate(u) {
       await tg('answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {});
       return askSub(cb.from.id);
     }
+    if (String(cb.data || '').startsWith('nym:del:') && isAdmin(cb.from.id)) {
+      const ok = removeNyTrack(String(cb.data).slice(8));
+      await tg('answerCallbackQuery', { callback_query_id: cb.id, text: ok ? 'Oʻchirildi' : 'Topilmadi' }).catch(() => {});
+      return nyMusicMenu(cb.from.id);
+    }
     const [kind, slug] = String(cb.data || '').split(':');
     if (kind === 'new') {
       await tg('answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {});
       // Pastdagi menyu ham shu xabar bilan o'rnatiladi (salomlashishda inline tugmalar bo'lgani uchun)
-      return startWizard(cb.from.id, cb.from, slug || '', { reply_markup: mainKeyboard() });
+      return startWizard(cb.from.id, cb.from, slug || '', { reply_markup: mainKeyboard(cb.from.id) });
     }
     if (kind === 'demos') {
       await tg('answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {});
@@ -1013,6 +1070,7 @@ async function onUpdate(u) {
   if (!isAdmin(msg.from.id)) touchLead(msg.from);
   // Admin: mijozlar ro'yxati, ommaviy xabar, mijozga yozish (joriy amal bo'lsa — xabar shu yerga)
   if (await onCrmAdminMessage(msg)) return;
+  if (isAdmin(msg.from.id) && isAudioMsg(msg)) return onAdminAudio(msg);
   if (await needsSub(msg.from)) {
     if (text.startsWith('/start')) pendingStart.set(String(msg.from.id), text);
     return askSub(msg.chat.id);
@@ -1042,6 +1100,8 @@ async function onUpdate(u) {
   // Asosiy kanal: boshlang'ich postlar va yangi post qoralamasi (faqat admin)
   if (text === '/kanal' && isAdmin(msg.from.id)) return channelMenu(msg.chat.id);
   if (text === '/post' && isAdmin(msg.from.id)) return onChannelCallback({ id: '', from: msg.from, data: 'ch:new:-', message: null });
+  if (text === '/musiqa' && isAdmin(msg.from.id)) return nyMusicMenu(msg.chat.id);
+  if ((text === BTN.ny || text === '/yangiyil') && nyOpen(msg.from.id)) return startWizard(msg.chat.id, msg.from, 'ny', { reply_markup: mainKeyboard(msg.from.id) });
   if (text === BTN.create || text === '/new') return startWizard(msg.chat.id, msg.from);
   // Savollarga javob (taklifnoma yaratish/o'zgartirish suhbati)
   if (await onWizardMessage(msg)) return;
@@ -1056,7 +1116,7 @@ async function onUpdate(u) {
     await toAdmins(`💬 <b>${esc(msg.from.first_name || '')}</b>${msg.from.username ? ` (@${esc(msg.from.username)})` : ''} · <code>${msg.from.id}</code>:\n${esc(text.slice(0, 1500))}`, {
       reply_markup: { inline_keyboard: [[{ text: '✍️ Javob yozish', callback_data: `m:w:${msg.from.id}` }, own ? { text: '👤 Mijoz kartasi', callback_data: `m:c:${own.slug}` } : { text: '👤 Mijoz', callback_data: `m:l:${msg.from.id}` }]] },
     });
-    return send(msg.chat.id, 'Xabaringiz adminga yetkazildi — tez orada javob beramiz 🙂', { reply_markup: mainKeyboard() });
+    return send(msg.chat.id, 'Xabaringiz adminga yetkazildi — tez orada javob beramiz 🙂', { reply_markup: mainKeyboard(msg.from.id) });
   }
   // Admin javobi: xabarga "reply" qilib yozsa — mijozga yetkaziladi
   if (text && isAdmin(msg.from.id) && msg.reply_to_message) {
@@ -1113,6 +1173,8 @@ async function main() {
         { command: 'voronka', description: 'Voronka: qayerda to‘xtashyapti' },
         { command: 'aksiya', description: 'Aksiya: vaqtinchalik chegirma' },
         { command: 'kanal', description: 'Kanal postlari' },
+        { command: 'musiqa', description: 'Yangi yil musiqalari' },
+        { command: 'yangiyil', description: 'Yangi yil tabrigi yaratish' },
         { command: 'post', description: 'Yangi kanal posti' },
         { command: 'new', description: 'Taklifnoma yaratish' },
         { command: 'mine', description: 'Mening taklifnomalarim' },
