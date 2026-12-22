@@ -193,6 +193,9 @@ test('SMS yo‘li: kalit va yuboruvchi; video to‘lovi', async () => {
   assert.equal((await post({ text }, { 'X-Pay-Key': 'x' })).status, 401);
   await post({ text, from: 'Do‘st' }, { 'X-Pay-Key': KEY });
   assert.deepEqual(data.takeQueue(), []);
+  const sentStamp = Date.now() - 2 * 3600e3;
+  assert.equal((await post({ text, from: '13131', key: KEY, sentStamp: String(sentStamp) })).status, 200);
+  assert.equal(data.takeQueue()[0].sentAt, sentStamp);
   assert.equal((await post({ text, from: '13131' }, { 'X-Pay-Key': KEY })).status, 200);
   process.env.PAY_SMS_KEY = '';
   assert.equal((await post({ text, key: '' })).status, 404);

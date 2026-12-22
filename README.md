@@ -245,11 +245,11 @@ chek ayni paytda boshqa odamdan shu summa tushib, u hali chek yubormagan bo‘ls
 
 Xabar uch yo‘l bilan keladi (bir nechtasi birga ishlasa ham bitta tushum bir marta hisoblanadi):
 
-- **Telegram:** @BotFather’da botga Business Mode yoqiladi, so‘ng admin Telegram → Sozlamalar → Chat Automation’da botni
-  ulab, faqat @humocardbot chatiga ruxsat beradi. Telegram boshqa bot xabarlarini uzatishi hujjatda aniq yozilmagan —
-  ulagach `/tolovlar` da tekshiring.
-- **SMS:** telefon 13131 dan kelgan SMS’ni `POST https://boshqaruv.<domen>/api/panel/sms` ga yuboradi:
-  `{"text": "<SMS matni>", "from": "13131"}`, sarlavhada `X-Pay-Key: <PAY_SMS_KEY>`.
+- **SMS (bepul, Android):** «SMS to URL Forwarder» ilovasi (F-Droid) 13131 dan kelgan SMS’ni
+  `https://boshqaruv.<domen>/api/panel/sms` ga yuboradi. JSON shabloni:
+  `{"key": "<PAY_SMS_KEY>", "from": "%from%", "text": "%text%", "sentStamp": "%sentStamp%"}`.
+- **Telegram:** @BotFather’da botga Secretary Mode yoqiladi, so‘ng admin Telegram sozlamalarida botni akkauntiga ulab,
+  faqat @humocardbot chatiga ruxsat beradi. Ba’zi akkauntlarda Telegram Premium so‘raydi; ulagach `/tolovlar` da tekshiring.
 - **Forward:** admin humocardbot xabarini botga forward qiladi — sinash uchun ham qulay.
 
 `/tolovlar` — oxirgi xabarlar va natijasi. O‘chirish: `AUTOPAY=` va `sudo systemctl restart taklifnoma-bot`.

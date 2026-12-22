@@ -159,7 +159,7 @@ const equal = (a, b) => {
   return crypto.timingSafeEqual(h(a), h(b));
 };
 
-/** POST /api/panel/sms  { text, from? }, kalit: X-Pay-Key sarlavhasida yoki "key" maydonida (manzilda emas — logga tushadi) */
+/** POST /api/panel/sms  { text, from?, sentStamp? }, kalit: X-Pay-Key sarlavhasida yoki "key" maydonida (manzilda emas — logga tushadi) */
 export async function smsHandler(req, res) {
   const reply = (status, data) => {
     res.statusCode = status;
@@ -184,6 +184,9 @@ export async function smsHandler(req, res) {
   const text = String(body.text || body.message || '').trim();
   if (!text) return reply(400, { ok: false, error: 'text' });
   if (body.from && !String(body.from).includes('13131')) return reply(200, { ok: true, skipped: true });
-  enqueue({ type: 'payment', source: 'sms', text: text.slice(0, 1000), sentAt: Date.now() });
+  // Telefon internetsiz qolib, SMS'ni kech yuborsa ham to'lov vaqti SMS kelgan payt bo'yicha olinadi
+  const stamp = Number(body.sentStamp);
+  const sentAt = stamp > Date.now() - 24 * HOUR && stamp <= Date.now() ? stamp : Date.now();
+  enqueue({ type: 'payment', source: 'sms', text: text.slice(0, 1000), sentAt });
   return reply(200, { ok: true });
 }
