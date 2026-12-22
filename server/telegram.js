@@ -82,7 +82,12 @@ export async function tgUpload(method, fields, file, { timeoutMs = 300e3 } = {})
   form.append(file.field, new Blob([fs.readFileSync(file.path)]), file.name || 'file');
   const res = await fetch(`${API_BASE()}/bot${BOT_TOKEN()}/${method}`, { method: 'POST', body: form, signal: AbortSignal.timeout(timeoutMs) });
   const json = await res.json().catch(() => ({}));
-  if (!json.ok) throw new Error(json.description || `Telegram ${method}: HTTP ${res.status}`);
+  if (!json.ok) {
+    const err = new Error(json.description || `Telegram ${method}: HTTP ${res.status}`);
+    err.code = json.error_code;
+    err.retryAfter = json.parameters?.retry_after;
+    throw err;
+  }
   return json.result;
 }
 
