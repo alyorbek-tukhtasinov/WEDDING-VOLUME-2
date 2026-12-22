@@ -236,6 +236,23 @@ Qanday ishlaydi:
   shablonda — havola ulashilganda chiqadigan rasm. Rasm telefonda 1600 px JPEG ga kichraytiriladi, faqat
   JPG/PNG/WEBP qabul qilinadi, to‘lovgacha rasmlarni faqat egasi ko‘radi.
 
+### Avtomatik tasdiqlash (`AUTOPAY=1`)
+
+Mijozga takrorlanmas summa ko‘rsatiladi (70 000 o‘rniga 69 999, 69 998 …). Kartaga aynan shu summa tushgani haqida
+xabar kelsa, bot buyurtmani chek kutmasdan tasdiqlaydi va adminga yozadi. Mijoz summani yaxlitlagan bo‘lsa — admindan
+«Kimniki?» deb so‘raydi. Chek bilan qo‘lda tasdiqlash avvalgidek ishlayveradi. Kod: `server/payments.js`.
+
+Xabar uch yo‘l bilan keladi (bir nechtasi birga ishlasa ham bitta tushum bir marta hisoblanadi):
+
+- **Telegram:** @BotFather’da botga Business Mode yoqiladi, so‘ng admin Telegram → Sozlamalar → Chat Automation’da botni
+  ulab, faqat @humocardbot chatiga ruxsat beradi. Telegram boshqa bot xabarlarini uzatishi hujjatda aniq yozilmagan —
+  ulagach `/tolovlar` da tekshiring.
+- **SMS:** telefon 13131 dan kelgan SMS’ni `POST https://boshqaruv.<domen>/api/panel/sms` ga yuboradi:
+  `{"text": "<SMS matni>", "from": "13131"}`, sarlavhada `X-Pay-Key: <PAY_SMS_KEY>`.
+- **Forward:** admin humocardbot xabarini botga forward qiladi — sinash uchun ham qulay.
+
+`/tolovlar` — oxirgi xabarlar va natijasi. O‘chirish: `AUTOPAY=` va `sudo systemctl restart taklifnoma-bot`.
+
 ### Instagram video (qo‘shimcha xizmat, `VIDEO_PRICE`, standart 15 000 so‘m)
 
 `scripts/render-video.js` saytni Chromium’da ochib, **sayt oxirigacha** aylantirib yozadi (1080×1920, 30 kadr/s,

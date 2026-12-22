@@ -26,6 +26,7 @@ import { storeConfigured, storeReady, getFinance, setFinance, listEntries } from
 import { findEvent } from '../src/lib/events.js';
 import { track, buildFunnel, funnelText, splitText } from './funnel.js';
 import { MONTHS } from '../src/lib/config.js';
+import { autoPay, assignDue, acceptNotice, readPayments, notifyBot } from './payments.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const env = (k, d = '') => (process.env[k] || d).trim();
@@ -291,6 +292,12 @@ const siteTotal = (s) =>
     ? s.meta.price || PRICE()
     : (s.meta.price || PRICE()) + (s.meta.video?.status === 'with-site' ? s.meta.video.price || VIDEO_PRICE() : 0) - (s.meta.discount?.amount || 0) - promoAmount(s.meta);
 
+/** Summa qatori. Avtomatik rejimda summa har mijozga boshqacha — nusxalash oson bo'lsin (server/payments.js) */
+const dueLine = (amount) => (autoPay() ? `Summa: <b>${fmtSum(amount)}</b> (nusxalash: <code>${amount}</code>)\n` : `Summa: <b>${fmtSum(amount)}</b>\n`);
+const autoPayNote =
+  `\n❗️ <b>Aynan shu summani</b> o‘tkazing, yaxlitlamang — bot to‘lovingizni summasidan taniydi va o‘zi tasdiqlaydi ⚡️\n` +
+  `5 daqiqada tasdiq kelmasa, chek rasmini shu chatga yuboring 📸\n`;
+
 async function payInstructions(chatId, slug) {
   let s = readSite(slug);
   if (!s) return;
@@ -320,6 +327,7 @@ async function payInstructions(chatId, slug) {
   const withVideo = s.meta.video?.status === 'with-site';
   const disc = s.meta.noDiscount ? 0 : s.meta.discount?.amount || 0;
   const total = siteTotal(s);
+  const due = s.meta.status === STATUS.receipt ? s.meta.due?.amount || total : assignDue(slug, 'site', total);
   const offer = member === false && !disc;
   await send(
     chatId,
@@ -328,7 +336,7 @@ async function payInstructions(chatId, slug) {
       (withVideo ? `🎬 Instagram video: ${fmtSum(s.meta.video.price || VIDEO_PRICE())}\n` : '') +
       (disc ? `📢 Kanalimizga obuna bo‘lganingiz uchun chegirma: <b>−${fmtSum(disc)}</b> 🎁\n` : '') +
       (promo ? `🎁 Maxsus chegirma: <b>−${fmtSum(promo)}</b>\n` : '') +
-      `Summa: <b>${fmtSum(total)}</b>\n` +
+      dueLine(due) +
       (offer
         ? `\n🎁 <b>${fmtSum(CHANNEL_DISCOUNT())} chegirma oling!</b> ${esc(MAIN_CHANNEL())} kanalimizga obuna bo‘ling — summa <b>${fmtSum(total - CHANNEL_DISCOUNT())}</b> bo‘ladi. ` +
           `Obuna bo‘lgach, «✅ Obuna bo‘ldim» tugmasini bosing.\n`
@@ -336,7 +344,9 @@ async function payInstructions(chatId, slug) {
       (card ? `Karta: <code>${esc(card)}</code>\n` : '') +
       (holder ? `Egasi: ${esc(holder)}\n` : '') +
       (note ? `\n${esc(note)}\n` : '') +
-      `\nTo‘lov qilganingizdan keyin <b>chek rasmini (skrinshot) shu chatga yuboring</b> 📸\n` +
+      (autoPay()
+        ? autoPayNote
+        : `\nTo‘lov qilganingizdan keyin <b>chek rasmini (skrinshot) shu chatga yuboring</b> 📸\n`) +
       `Tasdiqlangach, saytingiz havolasi darhol shu yerga keladi.`,
     {
       reply_markup: offer
@@ -354,16 +364,17 @@ async function videoPayInstructions(chatId, slug) {
   if (['paid', 'rendering'].includes(v.status)) return send(chatId, '🎬 Videongiz tayyorlanmoqda — tayyor bo‘lishi bilan shu yerga yuboramiz.');
   if (v.status === 'done') return sendVideoTo(chatId, slug);
   updateMeta(slug, (m) => ({ ...m, video: { ...(m.video || {}), status: 'awaiting', price: m.video?.price || VIDEO_PRICE(), orderedAt: m.video?.orderedAt || new Date().toISOString(), awaitingAt: new Date().toISOString() } }));
+  const due = assignDue(slug, 'video', readSite(slug).meta.video.price);
   const card = env('PAY_CARD');
   const holder = env('PAY_CARD_HOLDER');
   await send(
     chatId,
     `🎬 <b>Instagram uchun video</b> — ${esc(namesOf(s.config))}\n\n` +
       `Saytingiz musiqa bilan boshidan oxirigacha o‘zi aylanadigan video (1080×1920, Reels/Stories uchun tayyor).\n\n` +
-      `Summa: <b>${fmtSum(VIDEO_PRICE())}</b>\n` +
+      dueLine(due) +
       (card ? `Karta: <code>${esc(card)}</code>\n` : '') +
       (holder ? `Egasi: ${esc(holder)}\n` : '') +
-      `\nTo‘lov qilib, <b>chek rasmini shu chatga yuboring</b> 📸 — tasdiqlangach video 10–20 daqiqada tayyor bo‘ladi.`,
+      (autoPay() ? `${autoPayNote}Tasdiqlangach, video 10–20 daqiqada tayyor bo‘ladi.` : `\nTo‘lov qilib, <b>chek rasmini shu chatga yuboring</b> 📸 — tasdiqlangach video 10–20 daqiqada tayyor bo‘ladi.`),
     { reply_markup: mainKeyboard(chatId) },
   );
 }
@@ -378,6 +389,8 @@ async function onReceipt(msg) {
   }
   waiting.sort((a, b) => (a.at < b.at ? 1 : -1));
   if (!waiting.length) {
+    const auto = sitesOf(userId).some((s) => [s.meta, s.meta.video].some((x) => x?.approvedBy === 'auto' && Date.now() - Date.parse(x.paidAt) < 86400e3));
+    if (auto) return send(msg.chat.id, '✅ To‘lovingiz allaqachon avtomatik tasdiqlangan — chek kerak emas. Rahmat!', { reply_markup: mainKeyboard(userId) });
     return send(msg.chat.id, 'Hozir to‘lov kutilayotgan taklifnoma yo‘q. Avval taklifnomani yarating va «💳 To‘lov qilish»ni bosing 🙂', { reply_markup: mainKeyboard(userId) });
   }
   const { s, kind } = waiting[0];
@@ -395,7 +408,7 @@ async function onReceipt(msg) {
     `🧾 <b>Yangi to‘lov cheki</b>\n\n` +
     `${ev.icon} ${esc(namesOf(s.config))} — ${esc(ev.title)}\n` +
     `📅 ${prettyDate(s.config.event?.date)} · ${esc(s.config.venue?.name || '')}\n` +
-    `💰 ${fmtSum(siteTotal(s))}` +
+    `💰 ${fmtSum(s.meta.due?.amount || siteTotal(s))}` +
     (s.meta.video?.status === 'with-site' ? ' (sayt + 🎬 video)' : '') +
     (s.meta.discount?.amount ? `\n📢 Kanalga obuna bo‘lgani uchun <b>${fmtSum(s.meta.discount.amount)}</b> chegirma berilgan` : '') +
     (promoAmount(s.meta) ? `\n🎁 Maxsus chegirma <b>${fmtSum(promoAmount(s.meta))}</b> berilgan` : '') +
@@ -418,7 +431,7 @@ async function onVideoReceipt(msg, s, receipt) {
   await send(msg.chat.id, '🧾 Video uchun chek qabul qilindi! Tasdiqlangach, video tayyorlanadi ⏳', { reply_markup: mainKeyboard(msg.from.id) });
   const owner = s.meta.owner || {};
   const caption =
-    `🧾 <b>🎬 Video uchun chek</b>\n\n${esc(namesOf(s.config))}\n💰 ${fmtSum(s.meta.video?.price || VIDEO_PRICE())}\n` +
+    `🧾 <b>🎬 Video uchun chek</b>\n\n${esc(namesOf(s.config))}\n💰 ${fmtSum(s.meta.video?.due?.amount || s.meta.video?.price || VIDEO_PRICE())}\n` +
     `👤 ${esc(owner.name || '')}${owner.username ? ` (@${esc(owner.username)})` : ''} · ID <code>${owner.id}</code>\n🔗 ${siteUrlOf(s.slug)}`;
   const keyboard = { inline_keyboard: [[{ text: '✅ Tasdiqlash', callback_data: `vok:${s.slug}` }, { text: '❌ Rad etish', callback_data: `vno:${s.slug}` }]] };
   for (const id of adminIds()) {
@@ -430,6 +443,18 @@ async function onVideoReceipt(msg, s, receipt) {
     }
   }
 }
+
+/** Video to'lovini tasdiqlash: by — admin ID'si yoki 'auto' (pul tushgani haqidagi xabar) */
+async function approveVideo(slug, by) {
+  const { meta } = updateAndRead(slug, (m) => ({ ...m, video: { ...m.video, status: 'paid', paidAt: new Date().toISOString(), approvedBy: by } }));
+  await recordFinance(slug, (meta.price || PRICE()) + (meta.video.price || VIDEO_PRICE()), '+ video');
+  enqueue({ type: 'video', slug, notify: true });
+  await send(meta.owner.id, '✅ To‘lov tasdiqlandi! 🎬 Videongiz tayyorlanmoqda — odatda 10–20 daqiqa. Tayyor bo‘lishi bilan shu yerga yuboramiz.');
+}
+const updateAndRead = (slug, fn) => {
+  updateMeta(slug, fn);
+  return readSite(slug);
+};
 
 async function onVideoDecision(cb, ok, slug) {
   const s = readSite(slug);
@@ -443,13 +468,11 @@ async function onVideoDecision(cb, ok, slug) {
     ).catch(() => {});
   if (ok) {
     if (['paid', 'rendering', 'done'].includes(s.meta.video?.status)) return answer('Allaqachon tasdiqlangan');
-    updateMeta(slug, (m) => ({ ...m, video: { ...m.video, status: 'paid', paidAt: new Date().toISOString() } }));
-    await recordFinance(slug, (s.meta.price || PRICE()) + (s.meta.video?.price || VIDEO_PRICE()), '+ video');
-    enqueue({ type: 'video', slug, notify: true });
+    await approveVideo(slug, cb.from.id);
     await mark();
     await answer('Tasdiqlandi — video tayyorlanmoqda');
-    await send(s.meta.owner.id, '✅ To‘lov tasdiqlandi! 🎬 Videongiz tayyorlanmoqda — odatda 10–20 daqiqa. Tayyor bo‘lishi bilan shu yerga yuboramiz.');
   } else {
+    if (s.meta.video?.approvedBy === 'auto') return answer('Pul kartaga tushgan — avtomatik tasdiqlangan', true);
     updateMeta(slug, (m) => ({ ...m, video: { ...m.video, status: 'rejected' } }));
     await mark();
     await answer('Rad etildi');
@@ -469,6 +492,77 @@ async function recordFinance(slug, amount, noteExtra = '') {
   } catch (err) {
     log(`! daromad yozilmadi: ${err.message}`);
   }
+}
+
+/** Sayt to'lovini tasdiqlash: by — admin ID'si yoki 'auto' (pul tushgani haqidagi xabar) */
+async function approveSite(slug, by) {
+  const s = readSite(slug);
+  const withVideo = s.meta.video?.status === 'with-site';
+  const paidAt = new Date().toISOString();
+  updateMeta(slug, (m) => ({ ...m, status: STATUS.paid, paidAt, approvedBy: by, ...(withVideo ? { video: { ...m.video, status: 'paid', paidAt } } : {}) }));
+  await recordFinance(slug, siteTotal(s), [withVideo ? '+ video' : '', s.meta.discount?.amount ? `(kanal chegirmasi −${s.meta.discount.amount})` : '', promoAmount(s.meta) ? `(maxsus chegirma −${promoAmount(s.meta)})` : ''].filter(Boolean).join(' '));
+  enqueue({ type: 'build', slug, reason: 'paid', notify: true });
+  track(s.meta.owner?.id, 'paid', { slug });
+  await send(s.meta.owner.id, '✅ To‘lovingiz tasdiqlandi! Saytingiz tayyorlanmoqda — 1–2 daqiqada havolani yuboramiz 🎉');
+}
+
+/* ------------------------------------ Avtomatik tasdiqlash ------------------------------------ */
+const RESULT_TEXT = {
+  matched: '✅ tasdiqlandi',
+  candidates: '❔ summa taxminan mos — admin tanlaydi',
+  none: '➖ mos buyurtma yo‘q',
+  expense: '↗️ chiqim',
+  unknown: '⚠️ matn tushunarsiz',
+  card: '💳 boshqa karta',
+  duplicate: '♻️ takroriy xabar',
+};
+
+/** Pul tushgani haqidagi xabar (humocardbot yoki SMS) → mos buyurtma tasdiqlanadi yoki admindan so'raladi */
+async function onPayment(notice) {
+  const r = acceptNotice(notice);
+  log(`💰 to'lov xabari (${notice.source}): ${r.payment.amount} → ${r.result}${r.site ? ` ${r.site.slug}` : ''}`);
+  if (r.result === 'matched') {
+    if (r.kind === 'video') await approveVideo(r.site.slug, 'auto');
+    else await approveSite(r.site.slug, 'auto');
+    const o = r.site.meta.owner || {};
+    await toAdmins(`⚡️ <b>Avtomatik tasdiqlandi</b>${r.kind === 'video' ? ' (🎬 video)' : ''}\n\n${esc(namesOf(r.site.config))}\n💰 ${fmtSum(r.payment.amount)}\n👤 ${esc(o.name || '')} · ID <code>${o.id}</code>`);
+  } else if (r.result === 'candidates') {
+    await toAdmins(`💰 Kartaga <b>${fmtSum(r.payment.amount)}</b> tushdi, lekin summa hech bir buyurtmaga aniq mos emas. Kimniki?`, {
+      reply_markup: {
+        inline_keyboard: r.candidates.slice(0, 10).map(({ site, kind, due }) => [{ text: `✅ ${kind === 'video' ? '🎬 ' : ''}${namesOf(site.config)} · ${fmtSum(due.amount)}`.slice(0, 60), callback_data: `${kind === 'video' ? 'vok' : 'ok'}:${site.slug}` }]),
+      },
+    });
+  }
+  return r;
+}
+
+// Bot admin akkauntiga ulangan bo'lsa (Telegram → Sozlamalar → Chat Automation), humocardbot xabarlari o'zi keladi.
+// Botni istalgan odam o'z akkauntiga ulay oladi — faqat ADMIN_TG_IDS dagilarniki hisobga olinadi.
+const connections = new Map(); // ulanish ID → egasi admin va ulanish faolmi
+const trusted = (c) => !!c?.is_enabled && isAdmin(c.user?.id);
+async function onBusinessConnection(c) {
+  connections.set(c.id, trusted(c));
+  if (isAdmin(c.user?.id)) await send(c.user.id, c.is_enabled ? `🔗 Bot akkauntingizga ulandi. @${esc(notifyBot())} xabarlari kelsa — /tolovlar da ko‘rinadi.` : '🔌 Bot akkauntingizdan uzildi.');
+}
+async function onBusinessMessage(msg) {
+  const id = msg.business_connection_id;
+  if (!msg.from?.is_bot || String(msg.from.username || '').toLowerCase() !== notifyBot()) return;
+  if (!connections.has(id)) connections.set(id, trusted(await tg('getBusinessConnection', { business_connection_id: id })));
+  if (connections.get(id)) await onPayment({ source: 'bot', text: msg.text || msg.caption || '', sentAt: msg.date * 1000 });
+}
+
+/** Admin humocardbot xabarini botga "forward" qilsa (manbani Telegram o'zi tasdiqlaydi) — xuddi o'zi kelgandek qabul qilinadi */
+const isForwardedNotice = (msg) => isAdmin(msg.from.id) && String(msg.forward_origin?.sender_user?.username || '').toLowerCase() === notifyBot();
+async function onForwardedNotice(msg) {
+  const { result, payment: p } = await onPayment({ source: 'forward', text: msg.text || msg.caption || '', sentAt: msg.forward_origin.date * 1000 });
+  await send(msg.chat.id, `Xabardan o‘qildi:\n💰 ${p.amount ? fmtSum(p.amount) : 'summa topilmadi'}${p.card ? ` · karta *${p.card}` : ''}\nNatija: ${RESULT_TEXT[result]}${autoPay() ? '' : '\n\n<i>Avtomatik tasdiqlash hozir o‘chiq (AUTOPAY=1 emas).</i>'}`);
+}
+
+/** /tolovlar — oxirgi to'lov xabarlari va ular bo'yicha qaror (faqat admin) */
+async function paymentsReport(chatId) {
+  const when = (at) => new Date(at + 5 * 3600e3).toISOString().slice(5, 16).replace('T', ' ');
+  const rows = readPayments().slice(-10).reverse().map((p) => `<b>${p.amount ? fmtSum(p.amount) : '?'}</b> · ${when(p.at)} · ${esc(p.source)}\n${RESULT_TEXT[p.result]}${p.slug ? ` — ${esc(p.slug)}` : ''}${p.result === 'unknown' ? `\n<i>${esc(p.text)}</i>` : ''}`);
+  await send(chatId, `💰 <b>Oxirgi to‘lov xabarlari</b>\nAvtomatik tasdiqlash: ${autoPay() ? '✅ yoqilgan' : '⏸ o‘chiq'}\n\n${rows.join('\n\n') || 'Hali xabar kelmagan.'}`);
 }
 
 async function onAdminDecision(cb, ok, slug) {
@@ -492,21 +586,14 @@ async function onAdminDecision(cb, ok, slug) {
       await tg('answerCallbackQuery', { callback_query_id: cb.id, text: 'Allaqachon tasdiqlangan' });
       return;
     }
-    const withVideo = s.meta.video?.status === 'with-site';
-    updateMeta(slug, (m) => ({
-      ...m,
-      status: STATUS.paid,
-      paidAt: new Date().toISOString(),
-      approvedBy: cb.from.id,
-      ...(withVideo ? { video: { ...m.video, status: 'paid', paidAt: new Date().toISOString() } } : {}),
-    }));
-    await recordFinance(slug, siteTotal(s), [withVideo ? '+ video' : '', s.meta.discount?.amount ? `(kanal chegirmasi −${s.meta.discount.amount})` : '', promoAmount(s.meta) ? `(maxsus chegirma −${promoAmount(s.meta)})` : ''].filter(Boolean).join(' '));
-    enqueue({ type: 'build', slug, reason: 'paid', notify: true });
-    track(s.meta.owner?.id, 'paid', { slug });
+    await approveSite(slug, cb.from.id);
     await mark(`✅ Tasdiqlandi — ${who}`);
     await tg('answerCallbackQuery', { callback_query_id: cb.id, text: 'Tasdiqlandi — sayt yig‘ilmoqda' });
-    await send(s.meta.owner.id, '✅ To‘lovingiz tasdiqlandi! Saytingiz tayyorlanmoqda — 1–2 daqiqada havolani yuboramiz 🎉');
   } else {
+    if (s.meta.approvedBy === 'auto') {
+      await tg('answerCallbackQuery', { callback_query_id: cb.id, text: 'Pul kartaga tushgan — avtomatik tasdiqlangan', show_alert: true });
+      return;
+    }
     updateMeta(slug, (m) => ({ ...m, status: STATUS.rejected, rejectedAt: new Date().toISOString() }));
     track(s.meta.owner?.id, 'rejected', { slug });
     await mark(`❌ Rad etildi — ${who}`);
@@ -610,7 +697,11 @@ function relinkAll(st) {
 let busy = false;
 const pending = [];
 async function processQueue() {
-  pending.push(...takeQueue());
+  for (const evt of takeQueue()) {
+    // To'lov xabari sayt yig'ilishini (4 daqiqagacha) kutib turmaydi
+    if (evt.type === 'payment') onPayment(evt).catch((err) => log(`! to'lov xabari: ${err.message}`));
+    else pending.push(evt);
+  }
   if (busy) return;
   busy = true;
   try {
@@ -982,6 +1073,8 @@ async function funnelReport(msg, days = 30) {
 
 /* ------------------------------------ Yangilanishlar ------------------------------------ */
 async function onUpdate(u) {
+  if (u.business_connection) return onBusinessConnection(u.business_connection);
+  if (u.business_message) return onBusinessMessage(u.business_message);
   if (u.callback_query) {
     const cb = u.callback_query;
     if (await onWizardCallback(cb)) return;
@@ -1068,6 +1161,7 @@ async function onUpdate(u) {
     track(msg.from.id, 'start', { src: src.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40), new: isNew });
   }
   if (!isAdmin(msg.from.id)) touchLead(msg.from);
+  if (isForwardedNotice(msg)) return onForwardedNotice(msg);
   // Admin: mijozlar ro'yxati, ommaviy xabar, mijozga yozish (joriy amal bo'lsa — xabar shu yerga)
   if (await onCrmAdminMessage(msg)) return;
   if (isAdmin(msg.from.id) && isAudioMsg(msg)) return onAdminAudio(msg);
@@ -1096,6 +1190,7 @@ async function onUpdate(u) {
   if (text === BTN.demos || text === '/demos') return track(msg.from.id, 'demos'), demos(msg);
   if (text === BTN.help || text === '/help') return track(msg.from.id, 'help'), help(msg);
   if (text === '/admin' && isAdmin(msg.from.id)) return adminStats(msg);
+  if (text === '/tolovlar' && isAdmin(msg.from.id)) return paymentsReport(msg.chat.id);
   if (/^\/voronka(\s+\d+)?$/.test(text) && isAdmin(msg.from.id)) return funnelReport(msg, Number(text.split(/\s+/)[1] ?? 30));
   // Asosiy kanal: boshlang'ich postlar va yangi post qoralamasi (faqat admin)
   if (text === '/kanal' && isAdmin(msg.from.id)) return channelMenu(msg.chat.id);
@@ -1170,6 +1265,7 @@ async function main() {
         { command: 'mijozlar', description: 'Mijozlar ro‘yxati' },
         { command: 'xabar', description: 'Ommaviy xabar' },
         { command: 'admin', description: 'Statistika va cheklar' },
+        { command: 'tolovlar', description: 'Kartaga tushgan to‘lovlar' },
         { command: 'voronka', description: 'Voronka: qayerda to‘xtashyapti' },
         { command: 'aksiya', description: 'Aksiya: vaqtinchalik chegirma' },
         { command: 'kanal', description: 'Kanal postlari' },
@@ -1198,7 +1294,7 @@ async function main() {
   let backoff = 1000;
   while (!stop) {
     try {
-      const updates = await tg('getUpdates', { offset: st.offset, timeout: 50, allowed_updates: ['message', 'callback_query'] }, { timeoutMs: 65e3 });
+      const updates = await tg('getUpdates', { offset: st.offset, timeout: 50, allowed_updates: ['message', 'callback_query', 'business_connection', 'business_message'] }, { timeoutMs: 65e3 });
       backoff = 1000;
       for (const u of updates) {
         st.offset = u.update_id + 1;

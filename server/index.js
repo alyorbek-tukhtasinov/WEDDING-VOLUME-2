@@ -20,6 +20,7 @@ import admin from '../api/admin.js';
 import { panelHandler, PANEL_SLUG } from './panel.js';
 import { appHandler } from './app-api.js';
 import { instagramHandler, startInstagram } from './instagram.js';
+import { smsHandler } from './payments.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITES_DIR = path.resolve(process.env.SITES_DIR || path.join(ROOT, 'sites'));
@@ -57,6 +58,13 @@ export const server = http.createServer((req, res) => {
     if (pathname === '/api/panel/instagram') {
       return instagramHandler(req, res).catch((err) => {
         console.error('Instagram:', err);
+        if (!res.headersSent) fail(res, 500, 'server_error');
+      });
+    }
+    // Karta SMS'lari (admin telefoni yuboradi; kalit payments.js da tekshiriladi)
+    if (pathname === '/api/panel/sms') {
+      return smsHandler(req, res).catch((err) => {
+        console.error('SMS:', err);
         if (!res.headersSent) fail(res, 500, 'server_error');
       });
     }
