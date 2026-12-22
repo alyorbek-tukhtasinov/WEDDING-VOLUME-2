@@ -43,6 +43,9 @@ export default defineConfig({
         'preview-yulduz': path.join(root, 'panel', 'preview-yulduz.html'),
         // Yangi yil tabriklari
         'preview-nyosmon': path.join(root, 'panel', 'preview-nyosmon.html'),
+        'preview-globus': path.join(root, 'panel', 'preview-globus.html'),
+        'preview-sovga': path.join(root, 'panel', 'preview-sovga.html'),
+        'preview-milliy': path.join(root, 'panel', 'preview-milliy.html'),
         'preview-tutun': path.join(root, 'panel', 'preview-tutun.html'),
         'preview-qorli': path.join(root, 'panel', 'preview-qorli.html'),
         // Maxfiylik siyosati (Meta ilovasi uchun) — boshqaruv.<domen>/privacy

@@ -337,3 +337,37 @@ test('«Yangi yil osmoni»: har bir «Kimga?» uchun oʻz matni, 6 ta tilagi va 
   assert.deepEqual(validateConfig(nyCfg({ template: 'nyosmon' })), []);
   assert.deepEqual(validateConfig(nyCfg({ template: 'tutun' })), []);
 });
+
+test('3D saytlar (globus, sovga, milliy): har bir «Kimga?» uchun oʻz matni va tilaklari bor, sen/siz aralashmaydi', async () => {
+  const { matnlar, NAMUNA, ODAMLAR } = await import('../templates/_ny3d/matn.js');
+  const BUYUM = ['yurak', 'yulduz', 'uy', 'quyosh', 'kalit', 'oy', 'samolyot', 'barg', 'toj', 'soat', 'nota', 'gul'];
+  const SONI = { globus: 5, sovga: 6, milliy: 6 };
+  assert.deepEqual(Object.keys(ODAMLAR).sort(), RELATIONS.map((r) => r.id).sort());
+  const korilgan = new Set();
+  for (const r of RELATIONS) {
+    for (const [sayt, son] of Object.entries(SONI)) {
+      const T = matnlar(sayt, r.id);
+      const joy = `${sayt}/${r.id}`;
+      assert.equal(T.tilaklar.length, son, joy);
+      for (const maydon of ['tabrik', 'kirish', 'xat', 'yakun', 'och', 'bos', 'boshidan']) assert.ok(T[maydon], `${joy}: ${maydon}`);
+      for (const t of T.tilaklar) {
+        const matn = sayt === 'sovga' ? t[1] : t;
+        if (sayt === 'sovga') assert.ok(BUYUM.includes(t[0]), `${joy}: ${t[0]}`);
+        assert.ok(!korilgan.has(matn), `${joy}: takror tilak — ${matn}`);
+        korilgan.add(matn);
+      }
+      const hammasi = [T.kirish, T.xat, T.yakun, T.tabrik, T.bos, ...T.tilaklar.flat()].join(' ');
+      assert.ok(!/['‘’`]/.test(hammasi), `${joy}: oddiy apostrof`);
+      if (T.murojaat === 'sen') assert.doesNotMatch(hammasi, /\b(siz|sizga|sizni|sizning|sizdan)\b/i, joy);
+      else assert.doesNotMatch(hammasi, /\b(sen|senga|seni|sening|sendan|senday)\b/i, joy);
+    }
+    const [ism, kimdan, tugma, n] = NAMUNA[r.id];
+    assert.ok(ism && kimdan && tugma && bank[r.id][n], `namuna: ${r.id}`);
+  }
+  for (const template of Object.keys(SONI)) {
+    assert.deepEqual(validateConfig(nyCfg({ template })), []);
+    const demo = JSON.parse(fs.readFileSync(new URL(`../clients/demo-${template}/config.json`, import.meta.url), 'utf8'));
+    assert.deepEqual(validateConfig(demo), []);
+    assert.equal(demo.message, fillGreeting(bank[demo.recipient.relation].find((g) => g.id === demo.bankId).text, { name: demo.recipient.name }), `demo-${template}: bankdagi matn`);
+  }
+});

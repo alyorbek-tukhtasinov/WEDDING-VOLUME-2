@@ -18,6 +18,7 @@ const H = 720;
 const DPR = 1.5;
 
 // open — kirish ekranidagi tugma (null — ekran o'rtasi bosiladi), wait — ochilgandan keyin bosh sahifa to'liq chiqquncha (ms),
+// qadam — 3D yangi yil saytlari: sahna vaqti qo'lda yuritiladi (soniya), kompyuter tezligiga bog'liq emas,
 // scrollTo — eng chiroyli sahnasi pastroqda bo'lsa, o'sha bo'lim
 const RECIPES = {
   volume5: { wait: 6000 },
@@ -25,6 +26,9 @@ const RECIPES = {
   bulut: { wait: 12000 },
   suzani: { wait: 9000 },
   nyosmon: { open: 'text=Archani yoq', wait: 15000 },
+  globus: { open: '#och', wait: 2500, qadam: 12 },
+  sovga: { open: '#och', wait: 2500, qadam: 12 },
+  milliy: { open: '#och', wait: 2500, qadam: 12 },
   tutun: { open: 'text=Chiroqni yoqish', wait: 7500 },
   yulduz: { open: 'text=Ha, menman', wait: 5000, scrollTo: '.ch--name' },
   yz: { open: null, wait: 6000 },
@@ -93,12 +97,15 @@ async function shoot(browser, { id, slug }) {
       st.textContent = '.ascroll,#music-toggle,.fab--music,.lang,.lang-fab,[data-lang],[class$="-langs"]{display:none!important}';
       document.addEventListener('DOMContentLoaded', () => document.head.append(st));
     });
-    await page.goto(`http://127.0.0.1:${srv.address().port}/`, { waitUntil: 'load', timeout: 60e3 });
+    const yur = (s) => page.evaluate((x) => globalThis.__ny3d.qadam(x), s);
+    await page.goto(`http://127.0.0.1:${srv.address().port}/${recipe.qadam ? '?qadam=1' : ''}`, { waitUntil: 'load', timeout: 60e3 });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(4000);
+    if (recipe.qadam) await yur(1);
     const gate = await page.screenshot({ timeout: 90e3 });
     if (recipe.open) await page.locator(recipe.open).first().evaluate((el) => el.click());
     else await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.click());
+    for (let s = 0; s < (recipe.qadam || 0); s++) await yur(1);
     await page.waitForTimeout(recipe.wait);
     await page.evaluate((sel) => window.scrollTo({ top: sel ? document.querySelector(sel).offsetTop : 0, behavior: 'instant' }), recipe.scrollTo || '');
     await page.waitForTimeout(recipe.scrollTo ? 5000 : 500);

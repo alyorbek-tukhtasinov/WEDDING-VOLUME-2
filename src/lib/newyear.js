@@ -9,13 +9,13 @@
 /** Shablonlar. ready: false — botda ko'rinmaydi (tayyor emas yoki o'rniga yangisi chiqqan; avval yaratilgan saytlar ishlayveradi). */
 export const NY_TEMPLATES = [
   { id: 'nyosmon', title: 'Yangi yil osmoni', emoji: '🌌', demo: 'demo-nyosmon', ready: true, about: '1-yanvar soat 00:00 dagi haqiqiy osmon: archa yonadi, ism yulduzlardan yoziladi, salyut otiladi; matn, tilak va yulduz shakli «Kimga?» tanloviga mos' },
+  { id: 'globus', title: 'Qor globusi', emoji: '🔮', demo: 'demo-globus', ready: true, about: 'kamin yonidagi 3D shisha shar: silkitsa qor yogʻadi, uycha va archa jonlanadi, ism oltin harflarda chiqadi; shar ichi, matn va tilaklar «Kimga?» tanloviga mos' },
+  { id: 'sovga', title: 'Sovgʻa qutisi', emoji: '🎁', demo: 'demo-sovga', ready: true, about: 'katta 3D sovgʻa: lentasi yechiladi, quti ochiladi, ism folga sharlardan yoziladi, konfetti sochiladi; ichida yana oltita tilakli quti' },
+  { id: 'milliy', title: 'Milliy qish', emoji: '🕌', demo: 'demo-milliy', ready: true, about: 'koshinkor darvoza ortidagi qorli hovli: xurmo daraxti, dasturxon va moviy gumbaz; tilaklar xurmolardan chiqadi — ota-ona va buvi-bobolar uchun ayniqsa mos' },
   { id: 'tutun', title: 'Tutun yozgan ism', emoji: '🏔️', demo: 'demo-tutun', ready: false, about: 'uy chirogʻi yonadi, moʻridan chiqqan tutun osmonda ismni yozadi, tabrik yulduzlar orasida chiqadi' },
   { id: 'qorli', title: 'Qorli kecha', emoji: '❄️', demo: 'demo-qorli', ready: false, about: 'qor yogʻadi, archa chiroqlari birin-ketin yonadi, ism qorga iz boʻlib yoziladi' },
-  { id: 'sovga', title: 'Sovgʻa qutisi', emoji: '🎁', demo: 'demo-sovga', ready: false, about: 'lentani torting — quti ochiladi, konfetti va tabrik chiqadi' },
   { id: 'romantik', title: 'Romantik kecha', emoji: '💞', demo: 'demo-romantik', ready: false, about: 'shamlar, yulduzli osmon, suratlar va «Seni sevaman»' },
   { id: 'salyut', title: 'Salyut', emoji: '🎆', demo: 'demo-salyut', ready: false, about: 'salyut uchqunlari ismni osmonga yozadi, 00:00 gacha sanoq' },
-  { id: 'globus', title: 'Qor globusi', emoji: '🔮', demo: 'demo-globus', ready: false, about: 'shisha shar: silkiting — qor aylanadi, ichida ism yoki surat' },
-  { id: 'milliy', title: 'Milliy qish', emoji: '🏡', demo: 'demo-milliy', ready: false, about: 'oʻzbek naqshlari, qishki hovli — ota-ona va buvi-bobolar uchun' },
 ];
 export const NY_IDS = NY_TEMPLATES.map((t) => t.id);
 export const findNyTemplate = (id) => NY_TEMPLATES.find((t) => t.id === id) || null;

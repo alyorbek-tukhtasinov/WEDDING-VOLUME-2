@@ -431,6 +431,16 @@ yulduzlardan yig‘iladigan shakl, shu kechaning osmoni, sanoq, suratlar.
 - Namunada (`demo: true`) pastdagi tugmalar bilan «kim uchun» almashtirib ko‘riladi.
 - Ulashish rasmi foni: sahifaning `?shot=bg` ko‘rinishi (1200×630) → `public/images/ny/nyosmon-bg.jpg`, keyin `node scripts/ny-og.js --defaults`.
 
+**3D saytlar** — uchtasi uch xil dunyo, umumiy qismi `templates/_ny3d` da (three.js, qo‘shimcha kutubxonasiz):
+
+- **«Qor globusi»** (`templates/globus`, `demo-globus`): kamin yonidagi shisha shar; telefon silkitilsa yoki tugma bosilsa qor yog‘adi, har safar bitta tilak chiqadi.
+- **«Sovg‘a qutisi»** (`templates/sovga`, `demo-sovga`): lenta yechiladi, quti ochiladi, ism folga sharlardan yoziladi; ichida oltita kichik quti, har birida buyum va tilak.
+- **«Milliy qish»** (`templates/milliy`, `demo-milliy`): koshinkor darvoza ochiladi, ichida qorli hovli, xurmo daraxti va moviy gumbaz; tilaklar xurmolardan chiqadi. Naqshlar kod bilan chizilgan (`naqsh.js`).
+
+`_ny3d`: `ilova.js` — sahifa va ketma-ketlik; `matn.js` — «Kimga?» bo‘yicha barcha matnlar; `sahna.js` — kamera, vaqt, sekin telefonda aniqlikni pasaytirish;
+`buyum.js` — hajmli va puflangan harflar, qor, soya; `ovoz.js` — tovushlar (Web Audio). Shriftlar (OFL): `fonts/harflar.py`, `fonts/ha.py`.
+Sinov: `?qadam=1` — vaqt qo‘lda yuritiladi (`__ny3d.qadam(soniya)`), `?debug=1` — fps, `?shot=bg` — ulashish rasmi foni (1200×630 → `public/images/ny/<id>-bg.jpg`).
+
 **«Tutun yozgan ism»** (botda ko‘rinmaydi: `ready: false`; avval yaratilgan saytlar ishlayveradi) (`templates/tutun`, namuna: `demo-tutun`): mijoz qorong‘i uyning chirog‘ini yoqadi, mo‘ridan chiqqan
 tutun osmonda ismni yozadi, kamera yulduzli osmonga ko‘tariladi va tabrik o‘sha yerda chiqadi.
 

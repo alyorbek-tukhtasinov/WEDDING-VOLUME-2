@@ -1,0 +1,48 @@
+/* «Milliy qish»: tong osmoni, lojuvard koshin, sariq oltin */
+:root {
+  --fon: #dfc6cf;
+  --siyoh: #14245c;
+  --urgu: #a5281f;
+  --matn: 'Alegreya Sans', system-ui, sans-serif;
+  --kim-shrift: 700 1.45rem/1.2 'Philosopher', Georgia, serif;
+  --bosh-shrift: 700 clamp(2rem, 8.8vw, 3.1rem)/1.1 'Philosopher', Georgia, serif;
+  --sarlavha-shrift: 700 clamp(1.75rem, 7.4vw, 2.5rem)/1.14 'Philosopher', Georgia, serif;
+  --tilak-shrift: 700 clamp(1.4rem, 6vw, 1.85rem)/1.28 'Philosopher', Georgia, serif;
+  --yil-shrift: 700 clamp(4.2rem, 23vw, 7.4rem)/0.95 'Philosopher', Georgia, serif;
+  --son-shrift: 700 clamp(1.8rem, 8vw, 2.7rem)/1.15 'Philosopher', Georgia, serif;
+  --tugma-shrift: 700 1.25rem/1.2 'Philosopher', Georgia, serif;
+  --tugma: #14245c;
+  --tugma-siyoh: #fff3d6;
+  --tugma-soya: inset 0 0 0 2px #14245c, inset 0 0 0 3.5px #e7b34a, 0 12px 26px rgba(20, 36, 92, 0.35);
+  --chip: rgba(255, 250, 242, 0.86);
+  --chip-siyoh: #14245c;
+  --chip-on: #a5281f;
+  --chip-on-siyoh: #fff6e6;
+}
+body { font-size: 1.14rem; line-height: 1.5; }
+.btn { border-radius: 12px; }
+.kirish { background: linear-gradient(180deg, rgba(240, 214, 222, 0.6), rgba(240, 214, 222, 0) 30%, rgba(240, 240, 250, 0) 80%, rgba(240, 240, 250, 0.85) 92%); }
+.bosh__tabrik { font: var(--bosh-shrift); text-shadow: 0 0 22px rgba(255, 240, 235, 0.95); }
+.qism--bosh { justify-content: space-between; }
+.pastga { font-weight: 700; color: #fff; text-shadow: 0 1px 10px rgba(50, 14, 4, 0.9), 0 0 3px rgba(50, 14, 4, 0.8); }
+
+/* Maktub — koshin hoshiyali varaq */
+.qism--xat { justify-content: flex-end; }
+.xat { position: relative; padding: 40px 28px 34px; text-align: left; background: #fffaf0; border: 9px solid #14245c; outline: 2px solid #e7b34a; outline-offset: -14px; box-shadow: 0 28px 60px rgba(30, 30, 80, 0.4); }
+.xat .sarlavha { color: var(--urgu); margin-bottom: 12px; font-size: clamp(1.6rem, 6.6vw, 2.1rem); }
+.xat__imzo { margin-top: 14px; font: 700 1.25rem/1.25 'Philosopher', Georgia, serif; }
+.xat .xat__imzo { text-align: right; color: var(--urgu); }
+
+.qism--tilak { justify-content: space-between; }
+.tilak__matn, .sanoq, .oxiri__tepa { text-shadow: 0 0 20px rgba(255, 240, 238, 0.95), 0 0 6px rgba(255, 240, 238, 0.7); }
+.tilak__past { display: grid; justify-items: center; gap: 12px; padding-bottom: 12px; }
+.tilak__son { padding: 3px 14px; border-radius: 8px; background: var(--chip); font-weight: 700; opacity: 1; }
+.namunali .tilak__past { padding-bottom: 76px; }
+
+.sanoq__yil { color: var(--urgu); }
+.sanoq__nom, .sanoq__q span { font-weight: 700; }
+.surat { padding: 8px; background: #fffaf0; border: 5px solid #14245c; box-shadow: 0 16px 38px rgba(30, 30, 80, 0.35); }
+.havola { font-weight: 700; }
+
+/* Yakunda sori ustida turadi */
+.qism--oxiri .havola { color: #fff; text-shadow: 0 1px 10px rgba(50, 14, 4, 0.9), 0 0 3px rgba(50, 14, 4, 0.8); }

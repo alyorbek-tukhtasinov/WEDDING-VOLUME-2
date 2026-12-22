@@ -1,0 +1,19 @@
+{
+  "kind": "newyear",
+  "template": "milliy",
+  "demo": true,
+  "recipient": {
+    "name": "Oyijon",
+    "relation": "onam"
+  },
+  "from": "Oʻgʻlingiz Aziz",
+  "message": "Mehribonim Oyijon, har yili Yangi yil kirib kelganda, eng avvalo sizning duolaringizni eslayman. Qayerda boʻlmay, meni asrab kelgan oʻsha duolar. Alloh sizga uzoq umr, sogʻlik va xotirjamlik bersin. Yuzingizdagi tabassum hech soʻnmasin. Yangi yilingiz muborak boʻlsin, onajon! 🤍",
+  "messageSource": "bank",
+  "bankId": "onam-01",
+  "photos": [],
+  "musicTrack": "none",
+  "event": {
+    "date": "2027-01-01",
+    "timezone": "+05:00"
+  }
+}

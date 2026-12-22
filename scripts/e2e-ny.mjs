@@ -43,7 +43,7 @@ function serve(dir) {
 
 let failed = 0;
 fs.mkdirSync(OUT, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const id of only) {
   const tpl = NY_TEMPLATES.find((t) => t.id === id);
   const dist = path.join(OUT, `site-${id}`);
@@ -65,7 +65,7 @@ for (const id of only) {
     const tag = `${id}-${r.w}x${r.h}${r.calm ? '-sokin' : ''}`;
     const t0 = Date.now();
     await page.goto(url, { waitUntil: 'load' });
-    await page.click('.ny-btn, .tt-btn, #yoq');
+    await page.click('.ny-btn, .tt-btn, #yoq, #och');
     const ok = await page.waitForFunction(() => globalThis.__nyStats?.done, null, { timeout: 120000 }).then(() => true, () => false);
     // «Yangi yil osmoni»: maktub pastda — sahifa surilganda ochiladi
     await page.evaluate(() => document.querySelector('#xat')?.scrollIntoView({ block: 'center' }));

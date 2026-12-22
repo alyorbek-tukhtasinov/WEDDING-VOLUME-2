@@ -1,0 +1,45 @@
+/* «Sovg'a qutisi»: yorug', shodon studiya. --fon, --siyoh, --urgu ni sahna.js (RANG) odamga qarab beradi */
+:root {
+  --fon: #f4c4c0;
+  --siyoh: #4a0c1a;
+  --urgu: #b00d2a;
+  --matn: 'Nunito', system-ui, sans-serif;
+  --kim-shrift: 900 1.4rem/1.2 'Nunito', system-ui, sans-serif;
+  --bosh-shrift: 900 clamp(1.7rem, 7.9vw, 3rem)/1.06 'Nunito', system-ui, sans-serif;
+  --sarlavha-shrift: 900 clamp(1.7rem, 7.2vw, 2.5rem)/1.1 'Nunito', system-ui, sans-serif;
+  --tilak-shrift: 900 clamp(1.3rem, 5.6vw, 1.75rem)/1.28 'Nunito', system-ui, sans-serif;
+  --yil-shrift: 900 1rem/1 'Nunito', system-ui, sans-serif;
+  --son-shrift: 900 clamp(1.8rem, 8vw, 2.7rem)/1.15 'Nunito', system-ui, sans-serif;
+  --tugma-shrift: 900 1.18rem/1.2 'Nunito', system-ui, sans-serif;
+  --tugma: var(--urgu);
+  --tugma-siyoh: #fff;
+  --tugma-soya: 0 6px 0 var(--siyoh), 0 16px 30px rgba(60, 10, 20, 0.22);
+  --chip: rgba(255, 255, 255, 0.72);
+  --chip-siyoh: var(--siyoh);
+  --chip-on: var(--siyoh);
+  --chip-on-siyoh: #fff;
+}
+body { font-weight: 600; }
+.bosh__tabrik { font: var(--bosh-shrift); letter-spacing: -0.015em; }
+.kirish__bosh, .sarlavha, .oxiri__gap { letter-spacing: -0.015em; }
+.btn:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--siyoh); }
+.qism--bosh { justify-content: space-between; }
+
+/* Maktub — qutidan chiqqan oq kartochka, tepasida lenta */
+.qism--xat { justify-content: center; }
+.xat { position: relative; padding: 38px 24px 28px; text-align: left; background: #fffdf9; border-radius: 22px; box-shadow: 0 30px 60px rgba(80, 20, 20, 0.28); }
+.xat::before { content: ''; position: absolute; left: 50%; top: -13px; width: 104px; height: 26px; margin-left: -52px; border-radius: 4px; background: var(--urgu); }
+.xat .sarlavha { color: var(--urgu); margin-bottom: 12px; font-size: clamp(1.5rem, 6.2vw, 2rem); }
+.xat__imzo { margin-top: 14px; font-weight: 900; font-size: 1.12rem; }
+.xat .xat__imzo { text-align: right; color: var(--urgu); }
+
+.qism--tilak { justify-content: space-between; }
+.tilak__past { display: grid; justify-items: center; gap: 12px; padding-bottom: 16px; }
+.namunali .tilak__past { padding-bottom: 80px; }
+.tilak__son { font-weight: 900; }
+
+.sanoq__yil { position: absolute; opacity: 0; }
+.sanoq__nom { font: 900 1.25rem/1.3 'Nunito', system-ui, sans-serif; }
+
+.surat img { border-radius: 20px; }
+.surat { border-radius: 26px; padding: 7px; background: #fff; box-shadow: 0 18px 40px rgba(80, 20, 20, 0.24); }

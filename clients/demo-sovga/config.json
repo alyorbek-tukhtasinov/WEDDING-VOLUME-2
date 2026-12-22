@@ -1,0 +1,19 @@
+{
+  "kind": "newyear",
+  "template": "sovga",
+  "demo": true,
+  "recipient": {
+    "name": "Sevinch",
+    "relation": "opasingil"
+  },
+  "from": "Opang Zilola",
+  "message": "Sevinch, sen mening barcha sirlarimning qoʻriqchisisan. Bolaligimizdan beri sendan yaqinroq dugonam boʻlmagan. Yangi yilda senga sogʻlik, baxt va koʻnglingdagi barcha orzular ushalishini tilayman. Doim shunday chiroyli kulib yur. Yangi yiling muborak, jonajonim! 💕",
+  "messageSource": "bank",
+  "bankId": "opasingil-01",
+  "photos": [],
+  "musicTrack": "none",
+  "event": {
+    "date": "2027-01-01",
+    "timezone": "+05:00"
+  }
+}

@@ -14,12 +14,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['templates/nyosmon/**/*.js', 'panel/preview-nyosmon.js'],
+    files: ['templates/nyosmon/**/*.js', 'panel/preview-nyosmon.js', 'templates/_ny3d/**/*.js', 'templates/{globus,sovga,milliy}/**/*.js', 'panel/preview-{globus,sovga,milliy}.js'],
     extends: [js.configs.recommended],
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: 'module',
-      globals: Object.fromEntries(['window', 'document', 'globalThis', 'console', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'IntersectionObserver', 'ResizeObserver', 'AbortController', 'Audio', 'Path2D', 'location', 'parent'].map((g) => [g, 'readonly'])),
+      globals: Object.fromEntries(['window', 'document', 'globalThis', 'console', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'IntersectionObserver', 'ResizeObserver', 'AbortController', 'Audio', 'Path2D', 'location', 'parent', 'performance', 'cancelAnimationFrame', 'navigator', 'URLSearchParams', 'DeviceMotionEvent', 'matchMedia', 'innerWidth', 'innerHeight', 'devicePixelRatio', 'Image', 'fetch', 'URL', 'Event', 'AudioContext', 'addEventListener', 'removeEventListener', 'scrollY', 'queueMicrotask'].map((g) => [g, 'readonly'])),
     },
   },
   {
