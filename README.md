@@ -441,6 +441,8 @@ yulduzlardan yig‘iladigan shakl, shu kechaning osmoni, sanoq, suratlar.
 `buyum.js` — hajmli va puflangan harflar, qor, soya; `ovoz.js` — tovushlar (Web Audio). Shriftlar (OFL): `fonts/harflar.py`, `fonts/ha.py`.
 Sinov: `?qadam=1` — vaqt qo‘lda yuritiladi (`__ny3d.qadam(soniya)`), `?debug=1` — fps, `?shot=bg` — ulashish rasmi foni (1200×630 → `public/images/ny/<id>-bg.jpg`).
 
+Namunalardagi fon musiqasi (`clients/demo-*/media/music.mp3`) kod bilan sintez qilingan: `python3 server/ny-musiqa.py`. «Yolkacha» va «Jingle Bells» kuylari jamoat mulki, qolgan ikkitasi shu loyiha uchun yozilgan.
+
 **«Tutun yozgan ism»** (botda ko‘rinmaydi: `ready: false`; avval yaratilgan saytlar ishlayveradi) (`templates/tutun`, namuna: `demo-tutun`): mijoz qorong‘i uyning chirog‘ini yoqadi, mo‘ridan chiqqan
 tutun osmonda ismni yozadi, kamera yulduzli osmonga ko‘tariladi va tabrik o‘sha yerda chiqadi.
 

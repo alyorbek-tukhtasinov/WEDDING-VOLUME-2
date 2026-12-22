@@ -311,6 +311,8 @@ test('Shablonlar: tayyorlari toʻliq ulangan (sayt, koʻrinish, namuna, ulashish
     assert.deepEqual(validateConfig(JSON.parse(fs.readFileSync(path.join(root, 'clients', t.demo, 'config.json'), 'utf8'))), []);
     assert.ok(has('panel', `preview-${t.id}.html`) && panelVite.includes(`'preview-${t.id}'`) && korinish.includes(`${t.id}: '${t.id}'`), `${t.id}: botdagi koʻrinish`);
     assert.ok(has('public', 'images', `og-${t.id}.jpg`), `${t.id}: ulashish rasmi`);
+    const demo = JSON.parse(fs.readFileSync(path.join(root, 'clients', t.demo, 'config.json'), 'utf8'));
+    assert.ok(demo.music && demo.musicTrack !== 'none' && has('clients', t.demo, 'media', demo.music), `${t.id}: namuna musiqasi`);
   }
 });
 

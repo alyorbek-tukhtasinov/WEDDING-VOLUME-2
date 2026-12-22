@@ -11,7 +11,8 @@
   "messageSource": "bank",
   "bankId": "onam-01",
   "photos": [],
-  "musicTrack": "none",
+  "musicTrack": "ny-namuna",
+  "music": "music.mp3",
   "event": {
     "date": "2027-01-01",
     "timezone": "+05:00"
