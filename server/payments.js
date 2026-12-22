@@ -7,6 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DATA_DIR, enqueue } from './data.js';
 
+const HOUR = 3600e3;
 const env = (k, d = '') => (process.env[k] || d).trim();
 export const autoPay = () => env('AUTOPAY') === '1';
 export const notifyBot = () => env('PAY_NOTIFY_BOT', 'humocardbot').replace(/^@/, '').toLowerCase();
@@ -28,7 +29,7 @@ const BALANCE = /(💰|balans|баланс|dostup|доступ|qoldiq|қолди
  * Xabar matni → { income, amount, card, balance, at }.
  * income: true — pul tushdi, false — chiqim, null — aniqlab bo'lmadi (bunday xabar hech narsani tasdiqlamaydi).
  */
-export function parseNotice(text) {
+export function parseNotice(text, near = Date.now()) {
   const t = String(text || '');
   let amount = 0;
   let balance = null;
@@ -49,21 +50,26 @@ export function parseNotice(text) {
   else if (EXPENSE.test(t)) income = false;
   else if (INCOME.test(t)) income = true;
   const card = /(?:\*+|\d{4}[*x•]{2,}|[•]{2,})\s?(\d{4})(?!\d)/iu.exec(t)?.[1] || '';
-  return { income, amount, card, balance, at: parseTime(t) };
+  return { income, amount, card, balance, at: parseTime(t, near) };
 }
 
-// "15:55 27.11.2026" yoki "27.11.2026 15:55" (Toshkent, UTC+5) → ms; vaqt yozilmagan bo'lsa — 0
-function parseTime(t) {
-  const a = /(\d{1,2}):(\d{2})(?::\d{2})?[\s,]+(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})(?!\d)/.exec(t);
-  const b = a ? null : /(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})[\s,]+(\d{1,2}):(\d{2})/.exec(t);
-  if (!a && !b) return 0;
-  const [h, min, d, mon, y] = (a ? [a[1], a[2], a[3], a[4], a[5]] : [b[4], b[5], b[1], b[2], b[3]]).map(Number);
-  if (h > 23 || min > 59 || d < 1 || d > 31 || mon < 1 || mon > 12) return 0;
-  return Date.UTC(y < 100 ? 2000 + y : y, mon - 1, d, h - 5, min);
+/**
+ * Xabardagi vaqt (Toshkent, UTC+5) → ms. Sana har xil yoziladi: humocardbot "15:55 27.11.2026", SMS "26-11-27 15:55"
+ * (yil oldinda). Shuning uchun xabar kelgan vaqtga (near) mos o'qilishi olinadi; mos kelmasa — 0.
+ */
+function parseTime(t, near) {
+  const time = /(?<![\d:])(\d{1,2}):(\d{2})(?!\d)/.exec(t);
+  const date = /(?<![\d./-])(\d{4}|\d{1,2})([./-])(\d{1,2})\2(\d{4}|\d{1,2})(?!\d)/.exec(t);
+  if (!time || !date) return 0;
+  const at = (y, mon, d) => {
+    const ms = Date.UTC(y < 100 ? 2000 + y : y, mon - 1, d, time[1] - 5, time[2]);
+    return mon >= 1 && mon <= 12 && d >= 1 && d <= 31 && Math.abs(ms - near) < 24 * HOUR ? ms : 0;
+  };
+  const [x, mon, z] = [date[1], date[3], date[4]].map(Number);
+  return [at(z, mon, x), at(x, mon, z)].filter(Boolean).sort((a, b) => Math.abs(a - near) - Math.abs(b - near))[0] || 0;
 }
 
 /* ------------------------------ Kelgan to'lovlar ------------------------------ */
-const HOUR = 3600e3;
 const FILE = () => path.join(DATA_DIR(), 'payments.json');
 export function readPayments() {
   try {
@@ -92,7 +98,7 @@ function findSame(list, p, channel) {
 
 /** Xabarni o'qib, ro'yxatga yozish. result: income (pul tushdi) | duplicate | expense | unknown | card (boshqa karta) */
 export function acceptNotice({ text, source, sentAt = Date.now() }) {
-  const n = parseNotice(text);
+  const n = parseNotice(text, sentAt);
   const channel = source === 'sms' ? 'sms' : 'bot'; // forward — o'sha humocardbot xabarining o'zi
   const payment = { id: crypto.randomBytes(4).toString('hex'), source, channels: [channel], text: String(text).slice(0, 400), ...n, at: n.at || sentAt };
   const own = env('PAY_CARD').replace(/\D/g, '').slice(-4);

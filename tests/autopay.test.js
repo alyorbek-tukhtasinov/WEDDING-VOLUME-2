@@ -55,7 +55,7 @@ const notice = (n, { card = '1111', at = Date.now(), sign = '➕' } = {}) =>
 const business = (text, conn = 'admin', from = HUMO) => bot.onUpdate({ update_id: ++upd, business_message: { business_connection_id: conn, from, chat: { id: 77 }, date: Math.floor(Date.now() / 1000), text } });
 
 test('Xabarni o‘qish: summa, qoldiq, karta, vaqt; chiqim va tushunarsiz matn', () => {
-  const p = pay.parseNotice('➕ 250.000,00 UZS\n💳 HUMOCARD *1111\n💰 412.350,00 UZS\n🕓 15:55 27.11.2026');
+  const p = pay.parseNotice('➕ 250.000,00 UZS\n💳 HUMOCARD *1111\n💰 412.350,00 UZS\n🕓 15:55 27.11.2026', Date.UTC(2026, 10, 27, 11));
   assert.deepEqual(p, { income: true, amount: 250000, card: '1111', balance: 412350, at: Date.UTC(2026, 10, 27, 10, 55) });
   for (const [raw, n] of [['250.000,00', 250000], ['150 000.00', 150000], ['1,250,000.50', 1250000], ['69999', 69999], ['69 999', 69999]]) assert.equal(pay.parseMoney(raw), n);
   const sms = pay.parseNotice('HUMOCARD *1111: popolnenie 69999.00 UZS; Dostupno: 500000.00 UZS');
@@ -63,6 +63,12 @@ test('Xabarni o‘qish: summa, qoldiq, karta, vaqt; chiqim va tushunarsiz matn',
   assert.equal(pay.parseNotice('➖ 69.999,00 UZS\n💳 HUMOCARD *1111').income, false);
   assert.equal(pay.parseNotice('Oplata 69999.00 UZS').income, false);
   assert.equal(pay.parseNotice('Karta 69999 UZS').income, null);
+  // SMS'da yil oldinda: 26-12-22 — 2026-yil 22-dekabr (2022-yil 26-dekabr emas)
+  const near = Date.UTC(2026, 11, 22, 13, 52);
+  for (const d of ['26-12-22 18:51', '22.12.26 18:51', '18:51 22.12.2026', '2026-12-22 18:51:07']) {
+    assert.equal(pay.parseNotice(`popolnenie 1000.00 UZS; ${d}`, near).at, Date.UTC(2026, 11, 22, 13, 51), d);
+  }
+  assert.equal(pay.parseNotice('popolnenie 1000.00 UZS; 01.02.20 18:51', near).at, 0);
 });
 
 const photo = (id) => bot.onUpdate({ update_id: ++upd, message: { message_id: ++upd, chat: { id, type: 'private' }, from: { id, first_name: 'M' }, photo: [{ file_id: `F${upd}` }] } });
@@ -78,6 +84,17 @@ async function order(slug, id) {
   await press({ id }, `pay:${slug}`);
 }
 const status = (...slugs) => slugs.map((s) => meta(s).status);
+
+test('SMS’dagi "yil-oy-kun" sanasi bilan ham tasdiqlanadi', async () => {
+  reset();
+  await order('ali', 1);
+  await photo(1);
+  const d = new Date(Date.now() + 5 * 3600e3).toISOString();
+  data.enqueue({ type: 'payment', source: 'sms', sentAt: Date.now(), text: `HUMOCARD *1111: popolnenie 70000.00 UZS; ${d.slice(2, 10)} ${d.slice(11, 16)}; Dostupno: 90000.00 UZS` });
+  await bot.processQueue();
+  await new Promise((r) => setTimeout(r, 200));
+  assert.deepEqual(status('ali'), ['paid']);
+});
 
 test('Narx hammaga bir xil; pul va chek — qaysi biri oldin kelsa ham tasdiqlanadi', async () => {
   reset();
