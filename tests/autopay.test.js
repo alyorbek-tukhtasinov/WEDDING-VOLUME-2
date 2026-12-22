@@ -1,4 +1,4 @@
-// Avtomatik tasdiqlash: xabarni o'qish, takrorlanmas summa, humocardbot/SMS/forward orqali tasdiqlash va himoya.
+// Avtomatik tasdiqlash: xabarni o'qish, tushumni chekka bog'lash (narx hammaga bir xil), manbalar va himoya.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -65,97 +65,163 @@ test('Xabarni o‘qish: summa, qoldiq, karta, vaqt; chiqim va tushunarsiz matn',
   assert.equal(pay.parseNotice('Karta 69999 UZS').income, null);
 });
 
-test('Takrorlanmas summa; aynan shu summa tushsa — faqat o‘sha buyurtma tasdiqlanadi', async () => {
-  site('ali', 1);
-  site('vali', 2);
-  await press({ id: 1 }, 'pay:ali');
-  await press({ id: 2 }, 'pay:vali');
-  assert.equal(meta('ali').due.amount, 69999);
-  assert.equal(meta('vali').due.amount, 69998);
-  assert.match(last(2).text, /69998/);
-  await press({ id: 2 }, 'pay:vali');
-  assert.equal(meta('vali').due.amount, 69998);
+const photo = (id) => bot.onUpdate({ update_id: ++upd, message: { message_id: ++upd, chat: { id, type: 'private' }, from: { id, first_name: 'M' }, photo: [{ file_id: `F${upd}` }] } });
+/** Toza holat: buyurtmalar va tushumlar o'chiriladi */
+function reset() {
+  for (const s of data.listSites()) data.removeSite(s.slug);
+  fs.rmSync(path.join(process.env.DATA_DIR, 'payments.json'), { force: true });
+  data.takeQueue();
+  calls.length = 0;
+}
+async function order(slug, id) {
+  site(slug, id);
+  await press({ id }, `pay:${slug}`);
+}
+const status = (...slugs) => slugs.map((s) => meta(s).status);
 
-  await business(notice(69998));
-  assert.equal(meta('vali').status, 'paid');
-  assert.equal(meta('vali').approvedBy, 'auto');
-  assert.equal(meta('ali').status, 'awaiting');
-  assert.match(last(2).text, /tasdiqlandi/);
+test('Narx hammaga bir xil; pul va chek — qaysi biri oldin kelsa ham tasdiqlanadi', async () => {
+  reset();
+  await order('ali', 1);
+  await order('vali', 2);
+  for (const id of [1, 2]) assert.match(last(id).text, /Summa: <b>70 000 so‘m<\/b>\n/);
+  // chek → pul
+  await photo(1);
+  assert.deepEqual(status('ali'), ['receipt']);
+  await business(notice(70000));
+  assert.deepEqual(status('ali', 'vali'), ['paid', 'awaiting']);
+  assert.equal(meta('ali').approvedBy, 'auto');
   assert.match(last(900).text, /Avtomatik tasdiqlandi/);
-  assert.ok(data.takeQueue().some((e) => e.type === 'build' && e.slug === 'vali'));
-
-  // Keyin yuborilgan chek va eski "Rad etish" tugmasi hech narsani buzmaydi
-  await bot.onUpdate({ update_id: ++upd, message: { message_id: 9, chat: { id: 2, type: 'private' }, from: { id: 2 }, photo: [{ file_id: 'F' }] } });
-  assert.match(last(2).text, /allaqachon/);
-  await press(ADMIN, 'no:vali');
-  assert.equal(meta('vali').status, 'paid');
+  assert.ok(data.takeQueue().some((e) => e.type === 'build' && e.slug === 'ali'));
+  // ishlatilgan tushum keyingi chekni tasdiqlamaydi
+  await photo(2);
+  assert.deepEqual(status('vali'), ['receipt']);
+  await business(notice(70000));
+  assert.deepEqual(status('vali'), ['paid']);
+  // pul → chek
+  await order('sami', 3);
+  await business(notice(70000));
+  assert.deepEqual(status('sami'), ['awaiting']);
+  await photo(3);
+  assert.deepEqual(status('sami'), ['paid']);
+  await press(ADMIN, 'no:sami');
+  assert.deepEqual(status('sami'), ['paid']);
 });
 
-test('Himoya: begona ulanish, soxta yuboruvchi, boshqa karta, eski xabar, chiqim', async () => {
-  const n = meta('ali').due.amount;
-  await business(notice(n), 'begona');
-  await business(notice(n), 'admin', { id: 5, is_bot: true, username: 'humocard_bot' });
-  await business(notice(n), 'admin', { id: 900, first_name: 'Admin' });
-  await business(notice(n, { card: '2222' }));
-  await business(notice(n, { at: Date.now() - 3600e3 }));
-  await business(notice(n, { sign: '➖' }));
-  assert.equal(meta('ali').status, 'awaiting');
+test('Cheklar tushumdan ko‘p — admin hal qiladi; soxtasi rad etilsa, haqiqiysi o‘zi tasdiqlanadi', async () => {
+  reset();
+  for (const [s, id] of [['ali', 1], ['vali', 2]]) await order(s, id);
+  await photo(1);
+  await photo(2);
+  await business(notice(70000));
+  assert.deepEqual(status('ali', 'vali'), ['receipt', 'receipt']);
+  const buttons = last(900).reply_markup.inline_keyboard.flat().map((b) => b.callback_data);
+  assert.deepEqual(buttons.sort(), ['no:ali', 'no:vali', 'ok:ali', 'ok:vali']);
+  await press(ADMIN, 'no:ali');
+  assert.deepEqual(status('ali', 'vali'), ['rejected', 'paid']);
 });
 
-test('Yaxlitlangan summa — adminga savol; bir tushum SMS va botdan kelsa bir marta', async () => {
+test('Ikki chek va ikki tushum — ikkalasi ham tasdiqlanadi', async () => {
+  reset();
+  for (const [s, id] of [['ali', 1], ['vali', 2]]) await order(s, id);
+  await business(notice(70000));
+  await business(notice(70000));
+  await photo(1);
+  await photo(2);
+  assert.deepEqual(status('ali', 'vali'), ['paid', 'paid']);
+});
+
+test('Qo‘lda tasdiqlangan buyurtma o‘z tushumini band qiladi (xabar kechiksa ham)', async () => {
+  reset();
+  for (const [s, id] of [['ali', 1], ['vali', 2]]) await order(s, id);
+  await photo(1);
+  await press(ADMIN, 'ok:ali');
+  await business(notice(70000));
+  await photo(2);
+  assert.deepEqual(status('ali', 'vali'), ['paid', 'receipt']);
+  // sayt + video birga (85 000)
+  const video = { status: 'with-site', price: 15000 };
+  reset();
+  for (const [s, id] of [['ali', 1], ['vali', 2]]) {
+    site(s, id, { video });
+    await press({ id }, `pay:${s}`);
+  }
+  await photo(1);
+  await press(ADMIN, 'ok:ali');
+  await business(notice(85000));
+  await photo(2);
+  assert.deepEqual(status('ali', 'vali'), ['paid', 'receipt']);
+});
+
+test('Bir tushum ham botdan, ham SMS’dan kelsa — bir marta hisoblanadi', async () => {
+  reset();
+  for (const [s, id] of [['ali', 1], ['vali', 2]]) await order(s, id);
   const t = notice(70000);
   await business(t);
-  assert.equal(meta('ali').status, 'awaiting');
-  assert.ok(last(900).reply_markup.inline_keyboard.flat().some((b) => b.callback_data === 'ok:ali'));
+  assert.equal(pay.acceptNotice({ source: 'forward', text: t }).result, 'duplicate');
   assert.equal(pay.acceptNotice({ source: 'sms', text: 'HUMOCARD *1111 popolnenie 70000.00 UZS' }).result, 'duplicate');
-  await press(ADMIN, 'ok:ali');
-  assert.equal(meta('ali').status, 'paid');
-  assert.equal(meta('ali').approvedBy, 900);
+  await photo(1);
+  await photo(2);
+  assert.deepEqual(status('ali', 'vali'), ['paid', 'receipt']);
+  assert.equal(pay.acceptNotice({ source: 'sms', text: 'HUMOCARD *1111 popolnenie 70000.00 UZS; Dostupno: 5.00 UZS' }).result, 'income');
 });
 
-test('SMS yo‘li: kalit, yuboruvchi va navbat orqali tasdiqlash; video to‘lovi', async () => {
+test('Himoya: begona ulanish, soxta yuboruvchi, boshqa karta yoki summa, eski xabar, chiqim', async () => {
+  reset();
+  await order('ali', 1);
+  await photo(1);
+  await business(notice(70000), 'begona');
+  await business(notice(70000), 'admin', { id: 5, is_bot: true, username: 'humocard_bot' });
+  await business(notice(70000), 'admin', { id: 900, first_name: 'Admin' });
+  await business(notice(70000, { card: '2222' }));
+  await business(notice(69000));
+  await business(notice(70000, { at: Date.now() - 3600e3 }));
+  await business(notice(70000, { sign: '➖' }));
+  assert.deepEqual(status('ali'), ['receipt']);
+});
+
+test('SMS yo‘li: kalit va yuboruvchi; video to‘lovi', async () => {
+  reset();
+  site('ali', 1, { status: 'paid', paidAt: new Date(Date.now() - 5 * 86400e3).toISOString() });
   await press({ id: 1 }, 'vbuy:ali');
-  const { amount } = meta('ali').video.due;
+  await photo(1);
+  assert.equal(meta('ali').video.status, 'receipt');
   const api = http.createServer((q, r) => pay.smsHandler(q, r));
   await new Promise((r) => api.listen(0, '127.0.0.1', r));
   const post = (body, headers = {}) => fetch(`http://127.0.0.1:${api.address().port}/`, { method: 'POST', headers, body: JSON.stringify(body) });
-  const text = `HUMOCARD *1111: popolnenie ${amount}.00 UZS`;
-  data.takeQueue();
+  const text = 'HUMOCARD *1111: popolnenie 15000.00 UZS';
   assert.equal((await post({ text })).status, 401);
   assert.equal((await post({ text }, { 'X-Pay-Key': 'x' })).status, 401);
   await post({ text, from: 'Do‘st' }, { 'X-Pay-Key': KEY });
-  await bot.processQueue();
-  assert.equal(meta('ali').video.status, 'awaiting');
+  assert.deepEqual(data.takeQueue(), []);
   assert.equal((await post({ text, from: '13131' }, { 'X-Pay-Key': KEY })).status, 200);
   process.env.PAY_SMS_KEY = '';
   assert.equal((await post({ text, key: '' })).status, 404);
   api.close();
   const evt = data.takeQueue().find((e) => e.type === 'payment');
-  const r = pay.acceptNotice(evt);
-  assert.deepEqual([r.result, r.kind, r.site.slug], ['matched', 'video', 'ali']);
+  await business(evt.text); // navbatdagi hodisa bilan bir xil matn
+  assert.equal(meta('ali').video.approvedBy, 'auto');
 });
 
 test('Forward: faqat admin va faqat humocardbot xabari; /tolovlar', async () => {
-  site('sami', 3);
-  await press({ id: 3 }, 'pay:sami');
+  reset();
+  await order('sami', 3);
+  await photo(3);
+  const t = notice(70000);
   const fwd = (from, username) => bot.onUpdate({ update_id: ++upd, message: { message_id: 1, chat: { id: from.id, type: 'private' }, from, text: t, forward_origin: { type: 'user', date: Math.floor(Date.now() / 1000), sender_user: { is_bot: true, username } } } });
-  const t = notice(meta('sami').due.amount);
   await fwd({ id: 3, first_name: 'S' }, 'HUMOcardbot');
   await fwd(ADMIN, 'boshqabot');
-  assert.equal(meta('sami').status, 'awaiting');
+  assert.deepEqual(status('sami'), ['receipt']);
   await fwd(ADMIN, 'HUMOcardbot');
-  assert.equal(meta('sami').status, 'paid');
+  assert.deepEqual(status('sami'), ['paid']);
   await bot.onUpdate({ update_id: ++upd, message: { message_id: 2, chat: { id: 900, type: 'private' }, from: ADMIN, text: '/tolovlar' } });
   assert.match(last(900).text, /sami/);
 });
 
-test('AUTOPAY o‘chiq: narx va matn avvalgidek, hech narsa o‘zi tasdiqlanmaydi', async () => {
+test('AUTOPAY o‘chiq: hech narsa o‘zi tasdiqlanmaydi', async () => {
+  reset();
   process.env.AUTOPAY = '';
-  site('eski', 4);
-  await press({ id: 4 }, 'pay:eski');
-  assert.equal(meta('eski').due, undefined);
-  assert.match(last(4).text, /Summa: <b>70 000 so‘m<\/b>\n/);
-  assert.match(last(4).text, /chek rasmini \(skrinshot\)/);
+  await order('eski', 4);
+  await photo(4);
   await business(notice(70000));
-  assert.equal(meta('eski').status, 'awaiting');
+  assert.deepEqual(status('eski'), ['receipt']);
 });

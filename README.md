@@ -238,9 +238,10 @@ Qanday ishlaydi:
 
 ### Avtomatik tasdiqlash (`AUTOPAY=1`)
 
-Mijozga takrorlanmas summa ko‘rsatiladi (70 000 o‘rniga 69 999, 69 998 …). Kartaga aynan shu summa tushgani haqida
-xabar kelsa, bot buyurtmani chek kutmasdan tasdiqlaydi va adminga yozadi. Mijoz summani yaxlitlagan bo‘lsa — admindan
-«Kimniki?» deb so‘raydi. Chek bilan qo‘lda tasdiqlash avvalgidek ishlayveradi. Kod: `server/payments.js`.
+Narx hammaga bir xil. Mijoz chek yuborgan va kartaga aynan shu summa tushgani haqida xabar kelgan bo‘lsa (qaysi biri
+oldin kelishi farqsiz), bot buyurtmani o‘zi tasdiqlab, adminga yozadi. Bir xil summadagi cheklar tushumlardan ko‘p bo‘lsa,
+bot tasdiqlamaydi va admindan so‘raydi. Har tushum faqat bitta buyurtmaga hisoblanadi. Bot chek rasmini o‘qimaydi: soxta
+chek ayni paytda boshqa odamdan shu summa tushib, u hali chek yubormagan bo‘lsagina o‘tib ketishi mumkin. Kod: `server/payments.js`.
 
 Xabar uch yo‘l bilan keladi (bir nechtasi birga ishlasa ham bitta tushum bir marta hisoblanadi):
 

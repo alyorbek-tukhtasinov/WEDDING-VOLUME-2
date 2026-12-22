@@ -1,14 +1,11 @@
 // To'lovni avtomatik tanish: kartaga pul tushganda keladigan xabar (@humocardbot yoki 13131 dan SMS) o'qiladi va
-// summasi bo'yicha buyurtmaga bog'lanadi. Tasdiqlashning o'zi — server/bot.js da.
-//
-// Har kutilayotgan to'lovga TAKRORLANMAS summa beriladi (70 000 → 69 999, 69 998 …): xabarda to'lovchining kimligi
-// yozilmaydi, bir xil summa to'lagan ikki mijozni esa boshqacha ajratib bo'lmaydi.
+// chek yuborgan buyurtmaga bog'lanadi (summa va vaqt bo'yicha). Tasdiqlashning o'zi — server/bot.js da.
 //
 // Muhit o'zgaruvchilari: AUTOPAY=1 (yoqish), PAY_CARD, PAY_SMS_KEY (SMS uzatuvchi telefon kaliti), PAY_NOTIFY_BOT.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { DATA_DIR, STATUS, enqueue, listSites, updateMeta } from './data.js';
+import { DATA_DIR, enqueue } from './data.js';
 
 const env = (k, d = '') => (process.env[k] || d).trim();
 export const autoPay = () => env('AUTOPAY') === '1';
@@ -65,40 +62,8 @@ function parseTime(t) {
   return Date.UTC(y < 100 ? 2000 + y : y, mon - 1, d, h - 5, min);
 }
 
-/* ------------------------------ Takrorlanmas summa ------------------------------ */
-const DAY = 86400e3;
-const isPaid = (s) => s.meta.status === STATUS.paid;
-const videoOpen = (s) => isPaid(s) && ['awaiting', 'rejected', 'receipt'].includes(s.meta.video?.status);
-
-/** Band summalar: to'lanmaganlar va so'nggi sutkada to'langanlar (kechikkan yoki takroriy xabar boshqaga o'tmasin) */
-function usedAmounts(sites, except) {
-  const used = new Set();
-  for (const s of sites) {
-    for (const [kind, holder, open] of [['site', s.meta, !isPaid(s)], ['video', s.meta.video, videoOpen(s)]]) {
-      if (!holder?.due || `${s.slug}:${kind}` === except) continue;
-      if (open || Date.now() - Date.parse(holder.paidAt || 0) < DAY) used.add(holder.due.amount);
-    }
-  }
-  return used;
-}
-
-/** To'lov sahifasi ochilganda: narx (base) uchun summa beradi. Narx o'zgarmagan bo'lsa — oldingi summa qoladi. */
-export function assignDue(slug, kind, base) {
-  if (!autoPay()) return base;
-  const sites = listSites();
-  const s = sites.find((x) => x.slug === slug);
-  const cur = kind === 'video' ? s?.meta.video?.due : s?.meta.due;
-  if (!s || cur?.base === base) return cur?.amount || base;
-  const used = usedAmounts(sites, `${slug}:${kind}`);
-  let amount = base - 1;
-  while (used.has(amount)) amount--;
-  if (base - amount > 999) return base; // amalda bo'lmaydi; bo'lsa — odatdagidek qo'lda tasdiqlanadi
-  const due = { base, amount, at: new Date().toISOString() };
-  updateMeta(slug, (m) => (kind === 'video' ? { ...m, video: { ...m.video, due } } : { ...m, due }));
-  return amount;
-}
-
 /* ------------------------------ Kelgan to'lovlar ------------------------------ */
+const HOUR = 3600e3;
 const FILE = () => path.join(DATA_DIR(), 'payments.json');
 export function readPayments() {
   try {
@@ -112,47 +77,80 @@ function savePayments(list) {
   fs.renameSync(`${FILE()}.tmp`, FILE());
 }
 
-/** Bitta tushum ham botdan, ham SMS'dan keladi: summa bir xil va qoldiq bir xil (yoki vaqti yaqin) bo'lsa — takror */
-const sameNotice = (a, b) => {
-  if (a.amount !== b.amount || Math.abs(a.at - b.at) > DAY) return false;
-  if (a.balance != null && b.balance != null) return a.balance === b.balance;
-  return Math.abs(a.at - b.at) < 15 * 60e3;
-};
-
 /**
- * Xabarni qabul qilish. sentAt — xabar kelgan vaqt (ms). Natija: { result, payment, site?, kind?, candidates? }
- *   matched    — summa bitta buyurtmaniki: tasdiqlash mumkin
- *   candidates — summa buyurtma summasiga yaqin (mijoz yaxlitlagan): admin tanlaydi
- *   none / expense / unknown / card / duplicate — hech narsa qilinmaydi
+ * Bitta tushum ikki marta hisoblanmasin (aks holda ikkinchi, to'lanmagan buyurtma ham tasdiqlanib ketadi).
+ * Bir manbadan: matn yoki qoldiq bir xil — takror. Boshqa manbadan (bot + SMS): shu summadagi, hali bu manbadan
+ * tasdig'i kelmagan tushumning o'zi deb olinadi. Shubha bo'lsa — takror: eng yomoni, admin qo'lda tasdiqlaydi.
  */
+function findSame(list, p, channel) {
+  const same = list.filter((x) => x.result === 'income' && x.amount === p.amount);
+  return (
+    same.find((x) => x.channels.includes(channel) && Math.abs(x.at - p.at) < 24 * HOUR && (x.text === p.text || (x.balance != null && x.balance === p.balance))) ||
+    same.find((x) => !x.channels.includes(channel) && Math.abs(x.at - p.at) < 6 * HOUR)
+  );
+}
+
+/** Xabarni o'qib, ro'yxatga yozish. result: income (pul tushdi) | duplicate | expense | unknown | card (boshqa karta) */
 export function acceptNotice({ text, source, sentAt = Date.now() }) {
   const n = parseNotice(text);
-  const payment = { id: crypto.randomBytes(4).toString('hex'), source, text: String(text).slice(0, 400), ...n, at: n.at || sentAt };
-  const list = readPayments();
-  const done = (result, extra = {}) => {
-    payment.result = result;
-    if (extra.site) Object.assign(payment, { slug: extra.site.slug, kind: extra.kind });
-    if (result !== 'duplicate') savePayments([...list, payment]);
-    return { result, payment, ...extra };
-  };
-  if (n.income === false) return done('expense');
-  if (!n.income || !n.amount) return done('unknown');
+  const channel = source === 'sms' ? 'sms' : 'bot'; // forward — o'sha humocardbot xabarining o'zi
+  const payment = { id: crypto.randomBytes(4).toString('hex'), source, channels: [channel], text: String(text).slice(0, 400), ...n, at: n.at || sentAt };
   const own = env('PAY_CARD').replace(/\D/g, '').slice(-4);
-  if (own && n.card && n.card !== own) return done('card');
-  if (list.some((p) => p.income && p.result !== 'card' && sameNotice(p, payment))) return done('duplicate');
-  if (!autoPay()) return done('none');
-
-  const open = [];
-  for (const site of listSites()) {
-    if (!isPaid(site) && site.meta.due) open.push({ site, kind: 'site', due: site.meta.due });
-    if (videoOpen(site) && site.meta.video.due) open.push({ site, kind: 'video', due: site.meta.video.due });
+  payment.result = n.income === false ? 'expense' : !n.income || !n.amount ? 'unknown' : own && n.card && n.card !== own ? 'card' : 'income';
+  const list = readPayments();
+  if (payment.result === 'income') {
+    const same = findSame(list, payment, channel);
+    if (same) {
+      if (!same.channels.includes(channel)) same.channels.push(channel);
+      savePayments(list);
+      return { ...payment, result: 'duplicate' };
+    }
   }
-  // Eski xabar (masalan, qayta yuborilgan) keyin ochilgan buyurtmani tasdiqlamasin; xabarda vaqt daqiqagacha aniq
-  const ready = open.filter((o) => payment.at >= Date.parse(o.due.at) - 90e3);
-  const exact = ready.filter((o) => o.due.amount === n.amount);
-  if (exact.length === 1) return done('matched', exact[0]);
-  const near = ready.filter((o) => Math.abs(o.due.base - n.amount) < 1000);
-  return near.length ? done('candidates', { candidates: near }) : done('none');
+  savePayments([...list, payment]);
+  return payment;
+}
+
+/* ------------------------------ Tushumni chekka bog'lash ------------------------------ */
+/**
+ * Hammaga narx bir xil, xabarda esa to'lovchi yozilmaydi. Shuning uchun tushum chek yuborgan buyurtmaga bog'lanadi:
+ * summa aniq mos, pul to'lov sahifasi ochilgandan keyin va chekdan ko'pi bilan 6 soat oldin tushgan bo'lishi kerak.
+ * Bir xil summadagi cheklar tushumlardan ko'p bo'lsa — qaysi biri to'laganini bilib bo'lmaydi, admin hal qiladi.
+ *
+ * orders: [{ key, amount, openedAt, receiptAt, paid }] (ms). paid — admin qo'lda tasdiqlagan: u ham o'z tushumini
+ * band qiladi, aks holda o'sha pul keyingi chekni tasdiqlab yuborardi.
+ * Natija: { approve: [key], unclear: [{ amount, count, keys }] } — unclear har tushum uchun bir marta qaytadi.
+ */
+export function settle(orders) {
+  const list = readPayments();
+  const claimed = new Set(list.map((p) => p.order).filter(Boolean));
+  const waiting = orders.filter((o) => !claimed.has(o.key));
+  // Xabarda vaqt daqiqagacha aniq, chek esa xabardan sal oldin kelishi mumkin
+  const options = (o) =>
+    list.filter((p) => p.result === 'income' && !p.order && p.amount === o.amount && p.at >= Math.max(o.openedAt - 90e3, o.receiptAt - 6 * HOUR) && p.at <= o.receiptAt + 30 * 60e3);
+  const byChoice = (a, b) => options(a).length - options(b).length || a.receiptAt - b.receiptAt;
+
+  for (const o of waiting.filter((x) => x.paid).sort(byChoice)) {
+    const p = options(o)[0];
+    if (p) p.order = o.key;
+  }
+  const approve = [];
+  const unclear = [];
+  let open = waiting.filter((x) => !x.paid);
+  for (const o of [...open].sort(byChoice)) {
+    const mine = options(o);
+    if (!mine.length) continue;
+    const rivals = open.filter((x) => options(x).some((p) => mine.includes(p)));
+    if (rivals.length > mine.length) {
+      if (mine.some((p) => !p.asked)) unclear.push({ amount: o.amount, count: mine.length, keys: rivals.map((x) => x.key) });
+      for (const p of mine) p.asked = true;
+      continue;
+    }
+    mine[0].order = o.key;
+    approve.push(o.key);
+    open = open.filter((x) => x !== o);
+  }
+  savePayments(list);
+  return { approve, unclear };
 }
 
 /* ------------------------------ SMS qabul qilish (telefon → server) ------------------------------ */
