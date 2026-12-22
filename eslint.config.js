@@ -14,6 +14,15 @@ export default tseslint.config(
     },
   },
   {
+    files: ['templates/nyosmon/**/*.js', 'panel/preview-nyosmon.js'],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      ecmaVersion: 2024,
+      sourceType: 'module',
+      globals: Object.fromEntries(['window', 'document', 'globalThis', 'console', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'IntersectionObserver', 'ResizeObserver', 'AbortController', 'Audio', 'Path2D', 'location', 'parent'].map((g) => [g, 'readonly'])),
+    },
+  },
+  {
     files: ['src/lib/newyear.js', 'server/ny-music.js', 'scripts/ny-og.js', 'scripts/ny-bank-generate.js', 'tests/newyear.test.js', 'scripts/e2e-ny.mjs'],
     extends: [js.configs.recommended],
     languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { process: 'readonly', console: 'readonly', Buffer: 'readonly', URL: 'readonly', setTimeout: 'readonly', document: 'readonly', getComputedStyle: 'readonly', globalThis: 'readonly' } },

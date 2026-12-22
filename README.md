@@ -422,7 +422,16 @@ sahifasida rangli xatcha bo'lib ko'rinadi. Namuna: `clients/demo-kitob`.
 Bot: «🎄 Yangi yil tabrigi». Serverda `NY_OPEN=1` bo‘lmaguncha faqat adminlarga ko‘rinadi (`/etc/taklifnoma/env`), narxi `NY_PRICE`.
 Shablonlar ro‘yxati `src/lib/newyear.js` da (`ready: true` — botda chiqadi).
 
-**«Tutun yozgan ism»** (`templates/tutun`, namuna: `demo-tutun`): mijoz qorong‘i uyning chirog‘ini yoqadi, mo‘ridan chiqqan
+**«Yangi yil osmoni»** (`templates/nyosmon`, namuna: `demo-nyosmon`): 1-yanvar soat 00:00 da Toshkent ustidagi haqiqiy osmon.
+Mijoz archani yoqadi → cho‘qqidagi yulduz osmonga uchib, ismni yulduz turkumi qilib yozadi → salyut. Pastda maktub, tilakli
+yulduzlardan yig‘iladigan shakl, shu kechaning osmoni, sanoq, suratlar.
+
+- `matn.js` — «Kimga?» tanloviga qarab barcha matnlar, sen/siz, 6 ta tilak, shakl (onaga lola, otaga tog‘, do‘stga yulduz…) va ranglar.
+- `yer.js` — tog‘lar, archa, uy, qor va salyut; osmonning o‘zi `templates/osmon/sky/scene.js` dan (ixtiyoriy parametrlar bilan).
+- Namunada (`demo: true`) pastdagi tugmalar bilan «kim uchun» almashtirib ko‘riladi.
+- Ulashish rasmi foni: sahifaning `?shot=bg` ko‘rinishi (1200×630) → `public/images/ny/nyosmon-bg.jpg`, keyin `node scripts/ny-og.js --defaults`.
+
+**«Tutun yozgan ism»** (botda ko‘rinmaydi: `ready: false`; avval yaratilgan saytlar ishlayveradi) (`templates/tutun`, namuna: `demo-tutun`): mijoz qorong‘i uyning chirog‘ini yoqadi, mo‘ridan chiqqan
 tutun osmonda ismni yozadi, kamera yulduzli osmonga ko‘tariladi va tabrik o‘sha yerda chiqadi.
 
 - `scene.ts`, `shaders.ts` — WebGL2 sahna (three.js ishlatilmaydi); `ism.ts` — istalgan ismdan tutun oqish tartibi;

@@ -73,9 +73,13 @@ const SKY = {
  *  date, lat, lng — qaysi payt va joy osmoni
  *  groom, bride — ismlar yulduz turkumi uchun
  *  reduced — prefers-reduced-motion
+ *  Ixtiyoriy (boshqa manzarali shablonlar uchun, masalan templates/nyosmon):
+ *  palette — { dusk, night } osmon ranglari; ground — ufq ostidagi yer rangi; namesW — tik ekranda ism kengligi; ghost — ism ortidagi xira yozuv kuchi;
+ *  skyline({ px, portrait }) — siluet o'rniga boshqa panorama; paintSky / paintFront(fx, k) — ufqdan oldin / keyin chizish
  */
 export async function createSky(o) {
   const { root, date, lat, lng, reduced = false, instant = false } = o;
+  const pal = o.palette || SKY;
 
   const [stars, mw, lines] = await Promise.all(
     [starsUrl, mwUrl, linesUrl].map((u) => fetch(u).then((r) => {
@@ -266,7 +270,7 @@ export async function createSky(o) {
       layoutH = H;
       computeLayout();
       const px = Math.min(18, layout.pxDeg * dpr * 1.15);
-      skyline = buildSkyline({ px, seed: 11, scale: layout.skyScale });
+      skyline = o.skyline ? o.skyline({ px, portrait }) : buildSkyline({ px, seed: 11, scale: layout.skyScale });
       if (names) {
         const row = !portrait && W / H > 1.15;
         if (row !== names.row) prepareNames(o.groom, o.bride);
@@ -286,7 +290,7 @@ export async function createSky(o) {
   function placeNames() {
     names.frame = localFrame(dirVec(layout.namesAlt, az0));
     // Kenglik ham, balandlik ham sig'sin: ismlar minoralar va yozuvlar ustiga chiqmasin
-    const maxW = names.row ? 0.74 * W : portrait ? 0.92 * W : 0.6 * W;
+    const maxW = names.row ? 0.74 * W : portrait ? (o.namesW || 0.92) * W : 0.6 * W;
     const maxH = names.row ? 0.3 * H : portrait ? 0.46 * H : 0.4 * H;
     const widthPx = Math.min(maxW, (maxH * names.width) / Math.max(names.height, 1));
     const namesDeg = 4 * Math.atan(widthPx / (4 * layout.scale)) * DEG;
@@ -339,8 +343,10 @@ export async function createSky(o) {
     if (e < -R || e > W + R || f < -R || f > H + R) return;
 
     fx.save();
+    // Uzun ism mayda chiqadi — yulduzlari ham kichrayadi, aks holda harflar qo'shilib ketadi (faqat ghost berilganda)
+    const zich = o.ghost ? clamp((Math.hypot(a, b) * k * names.lines[0].size) / 95, 0.4, 1) : 1;
     // 1) Arvoh yozuv
-    const ghostA = smooth(clamp((P - 0.45) / 0.55, 0, 1)) * 0.2 * namesAlpha;
+    const ghostA = smooth(clamp((P - 0.45) / 0.55, 0, 1)) * (o.ghost ? Math.min(0.85, o.ghost / zich) : 0.2) * namesAlpha;
     if (ghostA > 0.002 && namesGhost) {
       fx.globalAlpha = ghostA;
       fx.setTransform(a * k * dpr, b * k * dpr, c * k * dpr, d * k * dpr, e * dpr, f * dpr);
@@ -372,7 +378,7 @@ export async function createSky(o) {
       const age = (P - s.t) * namesDur;
       const flash = reduced || instant ? 0 : Math.exp(-age * 5) * 1.8;
       const tw = reduced ? 1 : 0.85 + 0.15 * Math.sin(time * 1.7 + s.ph * 6);
-      const size = (7 + s.s * 9) * (1 + flash) * tw;
+      const size = (7 + s.s * 9) * (1 + flash) * tw * zich;
       fx.globalAlpha = (reduced || instant ? 1 : clamp(age * 4, 0, 1)) * namesAlpha;
       fx.drawImage(s.s > 1.4 ? coolSprite : softSprite, pts[i][0] - size / 2, pts[i][1] - size / 2, size, size);
     });
@@ -603,7 +609,7 @@ export async function createSky(o) {
     const nadir = rawProject(cam, [0, 0, -1]);
     const [[x1, y1], [x2, y2], [x3, y3]] = pts;
     const D = 2 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2));
-    fx.fillStyle = '#020309';
+    fx.fillStyle = o.ground || '#020309';
     fx.beginPath();
     if (Math.abs(D) < 1e-6) {
       // Deyarli to'g'ri chiziq (kamera ufqqa tik qaragan) — ekran pastini to'ldiramiz
@@ -691,7 +697,7 @@ export async function createSky(o) {
       return (cam.cy - 2 * cam.scale * Math.tan((dA * RAD) / 2)) * sc;
     };
     const n = smooth(night);
-    const col = (k) => mix3(SKY.dusk[k], SKY.night[k], n);
+    const col = (k) => mix3(pal.dusk[k], pal.night[k], n);
     const yH = yOf(0);
     const yL = yOf(7);
     const yM = yOf(24);
@@ -782,7 +788,10 @@ export async function createSky(o) {
     drawNames(cam);
     drawWishes(cam);
     drawMeteor(dt);
+    const kadr = o.paintSky || o.paintFront ? { cam, dt, time, night: n, W, H, dpr, az0, portrait } : null;
+    if (kadr) o.paintSky?.(fx, kadr);
     drawHorizon(cam);
+    if (kadr) o.paintFront?.(fx, kadr);
     fx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // Sekin qurilmalarda WebGL o'lchami kichraytiriladi
@@ -977,6 +986,22 @@ export async function createSky(o) {
     },
     startNames() {
       if (namesStart < 0) namesStart = time;
+    },
+    /** Ismlarni almashtirish (sahna qayta hisoblanmaydi); yozilishi startNames() bilan qayta boshlanadi */
+    async rename(groom, bride) {
+      o.groom = groom;
+      o.bride = bride;
+      namesStart = -1;
+      await prepareNames(groom, bride);
+    },
+    /** Birinchi yoziladigan yulduzning ekrandagi joyi */
+    namePoint() {
+      const T = names && frameTransform(camOf(cur), names.frame);
+      if (!T) return null;
+      const s = names.stars.reduce((m, x) => (x.t < m.t ? x : m), names.stars[0]);
+      const x = s.x * names.k;
+      const y = s.y * names.k;
+      return { x: T[0] * x + T[2] * y + T[4], y: T[1] * x + T[3] * y + T[5] };
     },
     setNamesAlpha(v) {
       namesAlphaTarget = v;

@@ -164,13 +164,13 @@ test('Bot: menyu → savollar → tayyor tabrik → suratsiz → xulosa → toʻ
   const { sitesOf, readSite, STATUS } = await import('../server/data.js');
 
   // Deep-link: shablon darhol taklif qilinadi
-  await onUpdate(msg('/start ig_story_tutun'));
-  assert.ok(JSON.stringify(last().reply_markup).includes('new:tutun'));
+  await onUpdate(msg('/start ig_story_nyosmon'));
+  assert.ok(JSON.stringify(last().reply_markup).includes('new:nyosmon'));
   assert.match(last().text, /15 000 so‘m/);
   // Bosh menyuda tugma bor
   assert.ok(sent().some((m) => JSON.stringify(m.body.reply_markup || {}).includes('Yangi yil tabrigi')));
 
-  await onUpdate(cb('new:tutun'));
+  await onUpdate(cb('new:nyosmon'));
   assert.match(last().text, /Savol 1\/5[\s\S]*Kimga\?/);
   await onUpdate(cb('wz:relation:onam'));
   assert.match(last().text, /Savol 2\/5/);
@@ -245,7 +245,7 @@ test('Bot: admin musiqa yuklaydi → mijoz eshitib tanlaydi; tabrik matni bankda
   const U2 = { id: 778, first_name: 'Dilnoza' };
   await onUpdate(msg('🎄 Yangi yil tabrigi', {}, U2));
   assert.match(last().text, /dizaynni tanlang/);
-  await onUpdate(cb('wz:nytemplate:tutun', U2));
+  await onUpdate(cb('wz:nytemplate:nyosmon', U2));
   await onUpdate(cb('wz:relation:dost', U2));
   await onUpdate(msg('Malik', {}, U2));
   await onUpdate(cb('wz:nyfrom:-', U2));
@@ -312,4 +312,28 @@ test('Shablonlar: tayyorlari toʻliq ulangan (sayt, koʻrinish, namuna, ulashish
     assert.ok(has('panel', `preview-${t.id}.html`) && panelVite.includes(`'preview-${t.id}'`) && korinish.includes(`${t.id}: '${t.id}'`), `${t.id}: botdagi koʻrinish`);
     assert.ok(has('public', 'images', `og-${t.id}.jpg`), `${t.id}: ulashish rasmi`);
   }
+});
+
+test('«Yangi yil osmoni»: har bir «Kimga?» uchun oʻz matni, 6 ta tilagi va shakli bor; eski «tutun» saytlari ham yaroqli', async () => {
+  const { ODAMLAR, NAMUNA, matnlar } = await import('../templates/nyosmon/matn.js');
+  const { RELATION_IDS } = await import('../src/lib/newyear.js');
+  assert.deepEqual(Object.keys(ODAMLAR).sort(), [...RELATION_IDS].sort());
+  assert.deepEqual(Object.keys(NAMUNA).sort(), [...RELATION_IDS].sort());
+  const korilgan = new Set();
+  for (const id of RELATION_IDS) {
+    const m = matnlar(id);
+    assert.equal(m.tilaklar.length, 6, id);
+    assert.equal(m.shakl.tilak.length, 6, id);
+    for (const [a, b] of m.shakl.chiziq) assert.ok(m.shakl.tilak[a] && m.shakl.tilak[b], id);
+    for (const t of m.tilaklar) {
+      assert.ok(!korilgan.has(t), `takror tilak: ${t}`);
+      korilgan.add(t);
+    }
+    // Sen/siz aralashmasin
+    const hammasi = Object.values(m).flat().filter((x) => typeof x === 'string').join(' ');
+    if (m.murojaat === 'sen') assert.ok(!/\b(siz|sizga|sizni|sizning)\b|ingiz\b/i.test(hammasi), id);
+    else assert.ok(!/\b(sen|senga|seni|sening)\b/i.test(hammasi), id);
+  }
+  assert.deepEqual(validateConfig(nyCfg({ template: 'nyosmon' })), []);
+  assert.deepEqual(validateConfig(nyCfg({ template: 'tutun' })), []);
 });

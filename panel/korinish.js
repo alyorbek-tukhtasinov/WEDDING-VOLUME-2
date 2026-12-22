@@ -1,6 +1,6 @@
 // Botdagi «👀 Ko'rib chiqish» Mini App tugmasi (boshqaruv.<domen>/korinish.html?s=<nom>): mijoz o'z qoralamasini
 // "NAMUNA" belgisi bilan ko'radi. Faqat Telegram ichida ochiladi — server Telegram imzosini va egasini tekshiradi. Sayt yig'ilmaydi — shablonning jonli ko'rinish sahifasi (preview-*.html) ishlatiladi.
-const PREVIEW = { volume5: 'volume5', volume3: 'volume3', volume4: 'volume3', osmon: 'osmon', volume2: 'v2', suzani: 'suzani', bulut: 'bulut', kitob: 'kitob', yz: 'yz', klassik: 'klassik', tort: 'tort', sevgi: 'sevgi', yulduz: 'yulduz', qorli: 'qorli', tutun: 'tutun' };
+const PREVIEW = { volume5: 'volume5', volume3: 'volume3', volume4: 'volume3', osmon: 'osmon', volume2: 'v2', suzani: 'suzani', bulut: 'bulut', kitob: 'kitob', yz: 'yz', klassik: 'klassik', tort: 'tort', sevgi: 'sevgi', yulduz: 'yulduz', qorli: 'qorli', tutun: 'tutun', nyosmon: 'nyosmon' };
 
 const msg = document.getElementById('msg');
 const q = new URLSearchParams(location.search);

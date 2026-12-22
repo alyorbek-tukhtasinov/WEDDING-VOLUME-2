@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NY_TEMPLATES } from '../src/lib/newyear.js';
+import { scriptSafe } from '../src/lib/i18n.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -18,6 +19,7 @@ function html({ template, name }) {
   const fonts = path.join(ROOT, 'templates', '_ny', 'fonts');
   const hasBg = fs.existsSync(bg);
   if (t.id === 'tutun' && hasBg) return htmlTutun({ bg, name });
+  if (t.id === 'nyosmon' && hasBg) return htmlOsmon({ bg, name });
   const big = name ? (name.length > 14 ? 92 : 120) : 96;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face{font-family:K;src:url('${fileUrl(path.join(fonts, 'kalam-700.woff2'))}');unicode-range:U+0000-02BA,U+02BC-FFFF}
@@ -56,6 +58,27 @@ html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#4a3268}
 .name{display:inline-block;padding:6px 40px 18px;white-space:nowrap;font:210px/1.12 ${kiril ? 'K' : 'I'},cursive;text-shadow:0 0 5px rgba(255,244,227,.55),0 0 26px rgba(255,214,200,.75),0 0 70px rgba(255,190,190,.55)}
 </style></head><body><div class="bg"></div><div class="txt"><div class="top">${top}</div><div class="name">${esc(name ? text : 'Yangi yil tabrigi')}</div></div>
 <script>const n=document.querySelector('.name');document.fonts.ready.then(()=>{const w=n.scrollWidth;if(w>1120)n.style.fontSize=Math.floor(210*1120/w)+'px'})</script></body></html>`;
+}
+
+/** «Yangi yil osmoni»: ism yulduzli osmonda, qo'lyozma shriftda; pastda yoniq archa */
+function htmlOsmon({ bg, name }) {
+  const f = (n) => fileUrl(path.join(ROOT, 'templates', 'osmon', 'fonts', n));
+  const kiril = /[\u0400-\u04FF]/.test(name);
+  const text = scriptSafe(name.replace(/ʻ/g, '‘').replace(/ʼ/g, '’'));
+  const top = name ? (kiril ? 'Янги йил муборак' : 'Yangi yil muborak') : 'Yaqiningiz uchun shaxsiy tabrik';
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:G;src:url('${f('great-vibes.woff2')}')}
+@font-face{font-family:G;src:url('${f('great-vibes-cyr.woff2')}');unicode-range:U+0400-045F}
+@font-face{font-family:G;src:url('${f('great-vibes-cyr-ext.woff2')}');unicode-range:U+0460-04FF}
+@font-face{font-family:C;src:url('${f('cormorant-italic.woff2')}')}
+@font-face{font-family:C;src:url('${f('cormorant-italic-cyr.woff2')}');unicode-range:U+0400-045F}
+html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#0b1434}
+.bg{position:absolute;inset:0;background:url('${fileUrl(bg)}') center/cover}
+.txt{position:absolute;left:0;right:0;top:26px;height:300px;display:grid;align-content:center;justify-items:center;text-align:center;color:#fff6e0}
+.top{font:italic 54px/1 C,Georgia,serif}
+.name{padding:4px 40px 14px;white-space:nowrap;font:176px/1.15 G,cursive;text-shadow:0 0 6px rgba(200,218,255,.8),0 0 34px rgba(150,180,255,.75)}
+</style></head><body><div class="bg"></div><div class="txt"><div class="top">${top}</div><div class="name">${esc(name ? text : 'Yangi yil osmoni')}</div></div>
+<script>const n=document.querySelector('.name');document.fonts.ready.then(()=>{const w=n.scrollWidth;if(w>1120)n.style.fontSize=Math.floor(176*1120/w)+'px'})</script></body></html>`;
 }
 
 /** OG rasmni yasash. Xato bo'lsa — tashlaydi (chaqiruvchi o'zi hal qiladi). */

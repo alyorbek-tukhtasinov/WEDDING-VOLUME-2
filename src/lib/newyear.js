@@ -6,9 +6,10 @@
 //     messageSource: 'bank' | 'custom', bankId?, photos: [fayl], musicTrack: 'ny-…' | 'none',
 //     music?: 'music.mp3' (media/ ichida), event: { date: 'YYYY-01-01', timezone: '+05:00' } }
 
-/** Shablonlar. ready: false — hali tayyor emas (botda ko'rinmaydi). */
+/** Shablonlar. ready: false — botda ko'rinmaydi (tayyor emas yoki o'rniga yangisi chiqqan; avval yaratilgan saytlar ishlayveradi). */
 export const NY_TEMPLATES = [
-  { id: 'tutun', title: 'Tutun yozgan ism', emoji: '🏔️', demo: 'demo-tutun', ready: true, about: 'uy chirogʻi yonadi, moʻridan chiqqan tutun osmonda ismni yozadi, tabrik yulduzlar orasida chiqadi' },
+  { id: 'nyosmon', title: 'Yangi yil osmoni', emoji: '🌌', demo: 'demo-nyosmon', ready: true, about: '1-yanvar soat 00:00 dagi haqiqiy osmon: archa yonadi, ism yulduzlardan yoziladi, salyut otiladi; matn, tilak va yulduz shakli «Kimga?» tanloviga mos' },
+  { id: 'tutun', title: 'Tutun yozgan ism', emoji: '🏔️', demo: 'demo-tutun', ready: false, about: 'uy chirogʻi yonadi, moʻridan chiqqan tutun osmonda ismni yozadi, tabrik yulduzlar orasida chiqadi' },
   { id: 'qorli', title: 'Qorli kecha', emoji: '❄️', demo: 'demo-qorli', ready: false, about: 'qor yogʻadi, archa chiroqlari birin-ketin yonadi, ism qorga iz boʻlib yoziladi' },
   { id: 'sovga', title: 'Sovgʻa qutisi', emoji: '🎁', demo: 'demo-sovga', ready: false, about: 'lentani torting — quti ochiladi, konfetti va tabrik chiqadi' },
   { id: 'romantik', title: 'Romantik kecha', emoji: '💞', demo: 'demo-romantik', ready: false, about: 'shamlar, yulduzli osmon, suratlar va «Seni sevaman»' },

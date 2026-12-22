@@ -42,6 +42,7 @@ export default defineConfig({
         'preview-klassik': path.join(root, 'panel', 'preview-klassik.html'),
         'preview-yulduz': path.join(root, 'panel', 'preview-yulduz.html'),
         // Yangi yil tabriklari
+        'preview-nyosmon': path.join(root, 'panel', 'preview-nyosmon.html'),
         'preview-tutun': path.join(root, 'panel', 'preview-tutun.html'),
         'preview-qorli': path.join(root, 'panel', 'preview-qorli.html'),
         // Maxfiylik siyosati (Meta ilovasi uchun) — boshqaruv.<domen>/privacy

@@ -39,7 +39,16 @@ export function buildNameConstellation(groom, bride, font = 'Great Vibes', row =
     return w > W * 0.9 ? Math.floor((size * W * 0.9) / w) : size;
   };
   let lines;
-  if (!groom) {
+  const ikki = !groom && !row ? bride.split('\n') : [];
+  if (!groom && row) bride = bride.replace('\n', ' ');
+  if (ikki.length === 2) {
+    // Bitta uzun ism-familiya tik ekranda ikki qatorda ("\n" bilan beriladi)
+    const size = Math.min(fit(ikki[0], 250), fit(ikki[1], 250));
+    lines = [
+      { text: ikki[0], x: W / 2, y: 260, size },
+      { text: ikki[1], x: W / 2, y: 260 + size * 1.08, size },
+    ];
+  } else if (!groom) {
     // Faqat kelin ismi (qiz uzatish, kuyov ismi ko'rsatilmaydi)
     const size = fit(bride, row ? 260 : 240);
     lines = [{ text: bride, x: W / 2, y: row ? 300 : 400, size }];
