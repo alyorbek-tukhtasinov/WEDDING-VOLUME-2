@@ -62,7 +62,7 @@ test('/start: xabar ostida «Bepul yaratib ko‘rish» va «Namunalar»; reklama
   // Namunalar tugmasi
   await onUpdate(cb(A, 'demos'));
   assert.match(lastTo(A.id).text, /Namunalar/);
-  assert.ok(buttons(lastTo(A.id)).some((b) => b.url?.includes('demo-osmon.documen.uz')));
+  assert.ok(buttons(lastTo(A.id)).some((b) => b.callback_data === 'demos:toy')); // rasmlar: tests/demos.test.js
 
   // «Bepul yaratib ko‘rish» → savollar; pastdagi menyu ham o'rnatiladi
   await onUpdate(cb(A, 'new:'));

@@ -14,9 +14,10 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tg, tgUpload, tgDownload, BOT_TOKEN, adminIds, isAdmin, appUrl, siteUrlOf, siteDomain, PRICE, VIDEO_PRICE, NY_PRICE, nyOpen, fmtSum } from './telegram.js';
-import { isNewYear, NY_TEMPLATES } from '../src/lib/newyear.js';
+import { isNewYear, NY_TEMPLATES, findNyTemplate } from '../src/lib/newyear.js';
 import { listNyTracks, addNyTrack, removeNyTrack, NY_AUDIO } from './ny-music.js';
 import { DATA_DIR, ensureDirs, listSites, readSite, writeSite, updateMeta, removeSite, takeQueue, sitesOf, STATUS, enqueue, recordLead, readLeads, touchLead, promoAmount } from './data.js';
+import { DEMOS, findDemo, demoUrl, demosMenu, sendDemos } from './demos.js';
 import { startWizard, onWizardCallback, onWizardMessage, cancelWizard, showSummary } from './bot-wizard.js';
 import { validateConfig } from '../src/lib/config.js';
 import { channelMenu, onChannelCallback, maybeAutoDraft, setBotName } from './channel.js';
@@ -87,23 +88,6 @@ const mainKeyboard = (uid) => ({
   is_persistent: true,
 });
 
-const DEMOS = [
-  ['volume5', '💃 Our Story (raqsdagi juftlik)', 'demo-volume5'],
-  ['volume3', '🌿 Yashil bog‘', 'demo-volume3'],
-  ['volume4', '🌸 Pushti bog‘', 'demo-volume4'],
-  ['osmon', '🌌 To‘y kechasining osmoni', 'demo-osmon'],
-  ['volume2', '🕊 Klassik (oq-oltin)', 'demo'],
-  ['suzani', '🪡 Suzani', 'demo-suzani'],
-  ['bulut', '✈️ Bulutlar ustida', 'demo-bulut'],
-  ['kitob', '📖 3D sehrli kitob', 'demo-kitob'],
-  ['yz', '🎬 Kino uslubida', 'demo-yz'],
-  ['klassik', '🎩 Tug‘ilgan kun: klassik bazm', 'demo-klassik'],
-  ['tort', '🎂 Tug‘ilgan kun: sehrli tort', 'demo-tort'],
-  ['yulduz', '✨ Tug‘ilgan kun: yulduzlardan', 'demo-yulduz'],
-  ['sevgi', '💌 Tug‘ilgan kun: sevgi kundaligi', 'demo-sevgi'],
-  // Yangi yil tabriklari (deep-link: ?start=ig_story_<shablon>)
-  ...NY_TEMPLATES.filter((t) => t.ready).map((t) => [t.id, `🎄 Yangi yil: ${t.title}`, t.demo]),
-];
 const isNyDemo = (id) => NY_TEMPLATES.some((t) => t.id === id);
 
 /* ------------------------------------ Holat ------------------------------------ */
@@ -133,7 +117,7 @@ const toAdmins = (text, extra) => Promise.all(adminIds().map((id) => send(id, te
 // "/start ig_volume2" → manba yoziladi; oxiri shablon nomi bo'lsa — o'sha dizayn
 function templateOfPayload(p) {
   if (!p) return null;
-  const ids = DEMOS.map(([id]) => id);
+  const ids = DEMOS.map((d) => d.id);
   return ids.find((id) => p === id || p.endsWith(`_${id}`) || p.endsWith(`-${id}`)) || null;
 }
 
@@ -205,29 +189,16 @@ async function start(msg) {
 
 /** Reklamada ko'rgan dizayn: namunani ochish va shu dizaynda bepul yaratish */
 async function showDesign(chatId, id) {
-  const demo = DEMOS.find(([d]) => d === id);
-  const d = siteDomain();
+  const demo = findDemo(id);
   if (!demo) return;
-  const rows = [[{ text: '👀 Namunani ochish', url: d ? `https://${demo[2]}.${d}` : 'https://t.me' }]];
+  const rows = [[{ text: '👀 Namunani ochish', url: demoUrl(demo) }]];
   rows.push([{ text: '✨ Shu dizaynda bepul yaratish', callback_data: `new:${id}` }]);
   if (isNyDemo(id))
-    return send(chatId, `🎄 Siz koʻrgan Yangi yil tabrigi: <b>${esc(demo[1].replace(/^🎄 Yangi yil: /, ''))}</b>\n\nAvval namunani ochib koʻring. Yaqiningizning ismi va tabrikingizni kiritsangiz — oʻz tabrigingizni <b>bepul koʻrasiz</b>, yoqsa toʻlaysiz: <b>${fmtSum(NY_PRICE())}</b>.`, {
+    return send(chatId, `🎄 Siz koʻrgan Yangi yil tabrigi: <b>${esc(findNyTemplate(id).title)}</b>\n\nAvval namunani ochib koʻring. Yaqiningizning ismi va tabrikingizni kiritsangiz — oʻz tabrigingizni <b>bepul koʻrasiz</b>, yoqsa toʻlaysiz: <b>${fmtSum(NY_PRICE())}</b>.`, {
       reply_markup: { inline_keyboard: rows },
     });
-  await send(chatId, `Siz ko‘rgan dizayn: <b>${esc(demo[1])}</b>\n\nAvval namunani ochib ko‘ring. Ismlar, sana va to‘yxonangizni kiritsangiz — o‘z taklifnomangizni <b>bepul ko‘rib chiqasiz</b>, yoqsa to‘laysiz.`, {
+  await send(chatId, `Siz ko‘rgan dizayn: <b>${esc(demo.title)}</b>\n\nAvval namunani ochib ko‘ring. Ismlar, sana va to‘yxonangizni kiritsangiz — o‘z taklifnomangizni <b>bepul ko‘rib chiqasiz</b>, yoqsa to‘laysiz.`, {
     reply_markup: { inline_keyboard: rows },
-  });
-}
-
-async function demos(msg) {
-  const d = siteDomain();
-  await send(msg.chat.id, '👀 <b>Namunalar</b> — ochib ko‘ring, yoqqanini tanlaysiz:', {
-    reply_markup: {
-      inline_keyboard: [
-        ...DEMOS.filter(([id]) => !isNyDemo(id) || nyOpen(msg.from?.id)).map(([, title, slug]) => [{ text: title, url: d ? `https://${slug}.${d}` : 'https://t.me' }]),
-        [{ text: BTN.create, callback_data: 'new:' }],
-      ],
-    },
   });
 }
 
@@ -1134,7 +1105,9 @@ async function onUpdate(u) {
     if (kind === 'demos') {
       await tg('answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {});
       track(cb.from.id, 'demos');
-      return demos({ chat: { id: cb.from.id }, from: cb.from });
+      // Rasmlar ketguncha bot boshqa mijozlarga javob berishda davom etsin — kutilmaydi
+      if (slug) return void sendDemos(cb.from.id, cb.from.id, slug, { log });
+      return demosMenu(cb.from.id, cb.from.id);
     }
     if ((kind === 'ok' || kind === 'no') && isAdmin(cb.from.id)) return onAdminDecision(cb, kind === 'ok', slug).then(autoApprove);
     if ((kind === 'vok' || kind === 'vno') && isAdmin(cb.from.id)) return onVideoDecision(cb, kind === 'vok', slug).then(autoApprove);
@@ -1212,7 +1185,7 @@ async function onUpdate(u) {
     return start(msg);
   }
   if (text === BTN.mine || text === '/mine') return track(msg.from.id, 'mine'), mine(msg);
-  if (text === BTN.demos || text === '/demos') return track(msg.from.id, 'demos'), demos(msg);
+  if (text === BTN.demos || text === '/demos') return track(msg.from.id, 'demos'), demosMenu(msg.chat.id, msg.from.id);
   if (text === BTN.help || text === '/help') return track(msg.from.id, 'help'), help(msg);
   if (text === '/admin' && isAdmin(msg.from.id)) return adminStats(msg);
   if (text === '/tolovlar' && isAdmin(msg.from.id)) return paymentsReport(msg.chat.id);
