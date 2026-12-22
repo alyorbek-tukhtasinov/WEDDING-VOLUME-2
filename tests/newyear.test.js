@@ -161,7 +161,7 @@ const buttons = (m) => (m?.reply_markup?.inline_keyboard || []).flat();
 
 test('Bot: menyu → savollar → tayyor tabrik → suratsiz → xulosa → toʻlov (chegirmasiz)', async () => {
   const { onUpdate } = await import('../server/bot.js');
-  const { sitesOf, readSite, STATUS } = await import('../server/data.js');
+  const { sitesOf, siteDir, readSite, STATUS } = await import('../server/data.js');
 
   // Deep-link: shablon darhol taklif qilinadi
   await onUpdate(msg('/start ig_story_nyosmon'));
@@ -171,9 +171,9 @@ test('Bot: menyu → savollar → tayyor tabrik → suratsiz → xulosa → toʻ
   assert.ok(sent().some((m) => JSON.stringify(m.body.reply_markup || {}).includes('Yangi yil tabrigi')));
 
   await onUpdate(cb('new:nyosmon'));
-  assert.match(last().text, /Savol 1\/5[\s\S]*Kimga\?/);
+  assert.match(last().text, /Savol 1\/6[\s\S]*Kimga\?/);
   await onUpdate(cb('wz:relation:onam'));
-  assert.match(last().text, /Savol 2\/5/);
+  assert.match(last().text, /Savol 2\/6/);
   await onUpdate(msg('o'));
   assert.match(last().text, /2–30/);
   await onUpdate(msg("o'g'iloy"));
@@ -195,9 +195,13 @@ test('Bot: menyu → savollar → tayyor tabrik → suratsiz → xulosa → toʻ
   await onUpdate(msg('a'.repeat(612)));
   assert.match(last().text, /12 belgi ortiq/);
   await onUpdate(msg("Onajon, <b>Yangi yil</b> muborak! 🎄\nSog' bo'ling"));
-  // Suratlar (ixtiyoriy) — o'tkazib yuboriladi; musiqa yo'q — savol chiqmaydi
+  // Suratlar (ixtiyoriy) — o'tkazib yuboriladi; musiqa — tayyor kuylardan, dizaynniki birinchi
   assert.match(last().text, /Suratlar/);
   await onUpdate(cb('wz:nyphotos:skip'));
+  assert.match(last().text, /Savol 6\/6[\s\S]*Musiqa/);
+  assert.match(buttons(last())[0].text, /Yulduzli kecha/);
+  await onUpdate(cb('wz:nymusic:p:ny-t-osmon')); // eshitib ko'rish
+  await onUpdate(cb('wz:nymusic:ny-t-osmon'));
   const sum = last();
   assert.match(sum.text, /Tabrigingiz tayyor/);
   assert.match(sum.text, /Onamga/);
@@ -210,6 +214,8 @@ test('Bot: menyu → savollar → tayyor tabrik → suratsiz → xulosa → toʻ
   assert.match(s.slug, /^ogiloy-[a-z0-9]{6}$/, 'manzil taxmin qilib boʻlmaydigan');
   assert.equal(s.config.message, 'Onajon, Yangi yil muborak! 🎄\nSogʻ boʻling', 'HTML olib tashlangan, ʻ/ʼ toʻgʻrilangan');
   assert.equal(s.config.messageSource, 'custom');
+  assert.equal(s.config.musicTrack, 'ny-t-osmon');
+  assert.ok(fs.statSync(path.join(siteDir(s.slug), 'media', 'music.mp3')).size > 1e5, 'kuy sayt papkasiga tushgan');
   assert.equal(s.meta.price, 15000);
   assert.equal(s.meta.noDiscount, true);
   assert.deepEqual(validateConfig(s.config), []);
@@ -225,6 +231,19 @@ test('Bot: menyu → savollar → tayyor tabrik → suratsiz → xulosa → toʻ
   await onUpdate(msg('📂 Mening taklifnomalarim'));
   assert.match(last().text, /🎄/);
   assert.ok(!JSON.stringify(last().reply_markup).includes('vbuy'));
+});
+
+test('Tayyor kuylar: toʻrttasi ham bor, admin yashira oladi', async () => {
+  const { listNyTracks, findNyTrack, removeNyTrack, nyTrackPath, setNyTrackFileId, sniffAudio } = await import('../server/ny-music.js');
+  const list = listNyTracks().filter((t) => t.tayyor);
+  assert.equal(list.length, 4);
+  for (const t of list) assert.equal(sniffAudio(fs.readFileSync(nyTrackPath(t))), 'mp3', t.id);
+  assert.equal(listNyTracks('sovga')[0].id, 'ny-t-jingle');
+  setNyTrackFileId('ny-t-milliy', 'F1');
+  assert.equal(findNyTrack('ny-t-milliy').fileId, 'F1');
+  assert.equal(removeNyTrack('ny-t-milliy'), true);
+  assert.equal(findNyTrack('ny-t-milliy'), null);
+  assert.equal(listNyTracks().filter((t) => t.tayyor).length, 3);
 });
 
 test('Bot: admin musiqa yuklaydi → mijoz eshitib tanlaydi; tabrik matni bankdan; surat WebP boʻlib saqlanadi', async () => {

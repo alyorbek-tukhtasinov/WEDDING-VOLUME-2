@@ -528,7 +528,7 @@ Object.assign(STEPS, {
     ask: (w) => [
       `🎵 <b>Musiqa</b>\n\nHozir: <i>${esc(nyTrackTitle(w.data.musicTrack))}</i>\n\nQoʻshiqni bosing — <b>eshitib koʻrasiz</b>, yoqsa «✅ Shu qoʻshiqni tanlash» ni bosing:`,
       kb([
-        ...listNyTracks().map((t) => [{ text: `${w.data.musicTrack === t.id ? '✅' : '▶️'} ${t.title}`.slice(0, 60), callback_data: `wz:nymusic:p:${t.id}` }]),
+        ...listNyTracks(w.data.template).map((t) => [{ text: `${w.data.musicTrack === t.id ? '✅' : '▶️'} ${t.title}`.slice(0, 60), callback_data: `wz:nymusic:p:${t.id}` }]),
         [{ text: `${w.data.musicTrack === 'none' ? '✅ ' : ''}🔇 Musiqasiz`, callback_data: 'wz:nymusic:none' }],
       ]),
     ],
@@ -544,7 +544,7 @@ async function sendNyTrackPreview(chatId, id) {
   const markup = kb([[{ text: '✅ Shu qoʻshiqni tanlash', callback_data: `wz:nymusic:${t.id}` }]]).reply_markup;
   try {
     if (t.fileId) return await tg('sendAudio', { chat_id: chatId, audio: t.fileId, caption, parse_mode: 'HTML', reply_markup: markup });
-    const r = await tgUpload('sendAudio', { chat_id: chatId, caption, parse_mode: 'HTML', title: t.title, reply_markup: markup }, { field: 'audio', path: nyTrackPath(t), name: path.basename(t.file) });
+    const r = await tgUpload('sendAudio', { chat_id: chatId, caption, parse_mode: 'HTML', title: t.title, reply_markup: markup }, { field: 'audio', path: nyTrackPath(t), name: `${t.id}${path.extname(t.file)}` });
     const fid = r?.audio?.file_id || r?.document?.file_id;
     if (fid) setNyTrackFileId(t.id, fid);
   } catch {
