@@ -24,6 +24,7 @@ const RECIPES = {
   osmon: { wait: 14000 },
   bulut: { wait: 12000 },
   suzani: { wait: 9000 },
+  nyosmon: { open: 'text=Archani yoq', wait: 15000 },
   tutun: { open: 'text=Chiroqni yoqish', wait: 7500 },
   yulduz: { open: 'text=Ha, menman', wait: 5000, scrollTo: '.ch--name' },
   yz: { open: null, wait: 6000 },
