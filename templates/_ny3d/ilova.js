@@ -60,7 +60,8 @@ export const qismlar = {
  *   id, sahifa(c, T, yil, demo) → html, createSahna({ root, calm }) → sahna, korinish: { bo'lim: sahna ko'rinishi },
  *   boshqar(ctx) → { och(): Promise, yana(), bolim?(q), nuqta?(x, y), boshlash?() }
  * }
- * sahna: { s: createSahna() natijasi, qoy({ ism, kim, yil }), korinishlar(), ... }
+ * sahna: { s: createSahna() natijasi, qoy({ ism, kim, yil }), korinishlar(), tepa() → sarlavha tagidagi narsaning eng baland nuqtasi [x, y, z],
+ *          quyi?() → pastki yozuv yopmasligi kerak bo'lgan eng past nuqta, ... }
  */
 export function yarat(shablon) {
   let sahna = null; // namunada odam almashtirilganda sahna qayta qurilmaydi
@@ -180,7 +181,27 @@ export function yarat(shablon) {
     /* ---------- Kamera sahifa bilan yuradi ---------- */
     const bolimlar = $$('[data-q]');
     let langar = [];
+    let joylangan = {};
     let faol = '';
+    /**
+     * Uzun ism yoki ikki qatorli sarlavhada yozuvlar sahnadagi ism ustiga tushmasin:
+     * manzara yuqori va pastki yozuv orasiga suriladi, sig'masa uzoqlashadi.
+     */
+    function joyla(v, yuqori, pastki) {
+      const bolim = yuqori.closest('.qism');
+      const orni = (e) => (e.offsetTop - (e.offsetParent === bolim ? 0 : bolim.offsetTop)) / window.innerHeight;
+      const zazor = 10 / window.innerHeight;
+      const tepa = orni(yuqori) + yuqori.offsetHeight / window.innerHeight + zazor;
+      const past = sahna.quyi ? orni(pastki) - zazor : Infinity;
+      const w = { ...v, z: v.z || 1 };
+      for (; ; w.z -= 0.03) {
+        w.past = 0;
+        const kerak = tepa - sahna.s.kor.balandlik(w, sahna.tepa()); // musbat — kamida shuncha pastga
+        const ruxsat = sahna.quyi ? past - sahna.s.kor.balandlik(w, sahna.quyi()) : Infinity; // ko'pi bilan shuncha
+        w.past = clamp(Math.max(kerak, Math.min(0, ruxsat)), -0.13, 0.13);
+        if ((w.past >= kerak - 0.001 && w.past <= ruxsat + 0.001) || w.z < 0.6) return w;
+      }
+    }
     function olcha() {
       const vh = window.innerHeight;
       const maxY = Math.max(0, $('#hikoya').getBoundingClientRect().bottom + window.scrollY - vh);
@@ -190,11 +211,15 @@ export function yarat(shablon) {
         const tepa = r.top + window.scrollY;
         return clamp(s.dataset.q === 'oxiri' ? tepa : tepa + r.height / 2 - vh / 2, 0, maxY);
       });
+      if (sahna) {
+        const V = sahna.korinishlar();
+        joylangan = { bosh: joyla(V.bosh, $('.bosh__tabrik'), $('.pastga')), oxiri: joyla(V.oxiri, $('.oxiri__tepa'), $('.oxiri__tugma')) };
+      }
       for (let i = 1; i < langar.length; i++) langar[i] = Math.max(langar[i], langar[i - 1] + 1);
     }
     function kamera() {
       if (!sahna || !ochildi || !langar.length) return;
-      const V = sahna.korinishlar();
+      const V = { ...sahna.korinishlar(), ...joylangan };
       const y = window.scrollY;
       let i = 0;
       while (i < langar.length - 1 && y >= langar[i + 1]) i++;

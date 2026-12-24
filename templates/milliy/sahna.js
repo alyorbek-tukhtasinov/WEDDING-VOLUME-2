@@ -649,13 +649,13 @@ export function createMilliy({ root, calm }) {
   scene.add(ismG);
   const ismM = new THREE.MeshPhysicalMaterial({ color: 0xffb53c, metalness: 1, roughness: 0.2, clearcoat: 0.5, clearcoatRoughness: 0.08, envMapIntensity: 1.5, emissive: 0x7a3400, emissiveIntensity: 0.22, fog: false });
   let harflar = [];
-  let ismB = 1;
+  let ismTepa = 0;
   function ismQoy(matn) {
     tozalash(ismG);
     harflar = [];
     if (!matn) return;
     const x = hajmliIsm(SHRIFT, matn, ismM, { sig: 2.42, boy: 0.72, qalin: 0.16, faska: 0.026, faskaBoy: 0.045, qadam: 4, egri: 10, orasi: 0.03, maxQator: 13, burchak: 0.5, qavariq: 1.5 });
-    ismB = x.boy;
+    ismTepa = new THREE.Box3().setFromObject(x.guruh).max.y;
     ismY = 3.12 + clamp(0.72 - x.boy) * 0.55; // kichik (uzun) ism daraxt va gumbazdan balandroq tursin
     ismG.position.y = ismY;
     ismG.add(x.guruh);
@@ -892,9 +892,7 @@ export function createMilliy({ root, calm }) {
       ichkari(true);
       harflar.forEach((h) => (h.visible = true));
     },
-    get ismBoy() {
-      return ismB;
-    },
+    tepa: () => [0, ismY + ismTepa, HZ + 0.8],
     get ichkarida() {
       return ichkarida;
     },

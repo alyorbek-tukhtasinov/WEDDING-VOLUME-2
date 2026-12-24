@@ -390,7 +390,9 @@ export function createSovga({ root, calm }) {
   let ipG = null;
   const IPN = 10;
   const ipM = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.75 });
+  let ismTepa = 0;
   function ismQoy(matn) {
+    ismTepa = 0;
     tozalash(ismG);
     sharlar = [];
     ipG = null;
@@ -408,6 +410,8 @@ export function createSovga({ root, calm }) {
       o.visible = false;
       ismG.add(o);
       sharlar.push(o);
+      h.geometry.computeBoundingBox();
+      ismTepa = Math.max(ismTepa, o.userData.m.y + (h.geometry.boundingBox.max.y - 0.36) * x.k);
     });
     // Yumaloq sharlar ism ostida to'da bo'lib turadi
     [[-1.3, 2.28, -0.2, 0.3, 1], [1.28, 2.2, -0.1, 0.28, 0], [-0.62, 1.98, -0.45, 0.25, 0], [0.55, 2.4, -0.5, 0.31, 2], [0.02, 2.12, -0.7, 0.24, 1]].forEach(([x1, y1, z1, k, m], i) => {
@@ -696,6 +700,7 @@ export function createSovga({ root, calm }) {
     },
     /** Yana konfetti: qaysi bo'limda turilgan bo'lsa, o'sha yerda */
     yana: () => sochil(faol, faol ? 0.3 : 1.5, faol ? 0.8 : 1),
+    tepa: () => [0, ismTepa, 0.35],
     korinishlar: () => ({
       kirish: { pos: [0, 3.9, 8.6], nishon: [0, 1.08, 0] },
       bosh: { pos: [0, 2.5, 9.6], nishon: [0, 1.84, 0] },

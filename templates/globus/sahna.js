@@ -765,6 +765,8 @@ export function createGlobus({ root, calm }) {
         }, { kut: k, ease: EASE.chiziq }).then(() => (h.userData.t = 0));
       }));
     },
+    tepa: () => [0, M.y + 1.02, 0],
+    quyi: () => [0, 0, 1.62],
     korinishlar: () => ({
       kirish: { pos: [0, 2.0, 8.1], nishon: [0, 1.5, 0] },
       bosh: { pos: [0, 1.7, 7.4], nishon: [0, 1.3, 0.2] },

@@ -66,23 +66,33 @@ export function createSahna({ root, fon = 0x000000, yorqinlik = 1, tone = THREE.
   const kut = (s) => tween(0.001, () => {}, { kut: s });
 
   /* ---------- Kamera ---------- */
-  const joriy = { pos: new THREE.Vector3(0, 1, 6), nishon: new THREE.Vector3(), z: 1 };
-  const maqsad = { pos: new THREE.Vector3(0, 1, 6), nishon: new THREE.Vector3(), z: 1 };
+  const joriy = { pos: new THREE.Vector3(0, 1, 6), nishon: new THREE.Vector3(), z: 1, past: 0 };
+  const maqsad = { pos: new THREE.Vector3(0, 1, 6), nishon: new THREE.Vector3(), z: 1, past: 0 };
   const siljish = { x: 0, y: 0, mx: 0, my: 0 };
   let tezlik = 3.2;
   const kor = {
-    /** v = { pos: [x,y,z], nishon: [x,y,z], z?: yaqinlashtirish } */
+    /** v = { pos: [x,y,z], nishon: [x,y,z], z?: yaqinlashtirish, past?: manzarani ekran bo'yining shu qismicha pastga surish (manfiy — tepaga) } */
     qoy(v, darhol = false) {
       maqsad.pos.fromArray(v.pos);
       maqsad.nishon.fromArray(v.nishon);
       maqsad.z = v.z || 1;
+      maqsad.past = v.past || 0;
       if (darhol || calm) {
         joriy.pos.copy(maqsad.pos);
         joriy.nishon.copy(maqsad.nishon);
         joriy.z = maqsad.z;
+        joriy.past = maqsad.past;
       }
     },
-    aralash: (a, b, t) => ({ pos: a.pos.map((x, i) => lerp(x, b.pos[i], t)), nishon: a.nishon.map((x, i) => lerp(x, b.nishon[i], t)), z: lerp(a.z || 1, b.z || 1, t) }),
+    aralash: (a, b, t) => ({ pos: a.pos.map((x, i) => lerp(x, b.pos[i], t)), nishon: a.nishon.map((x, i) => lerp(x, b.nishon[i], t)), z: lerp(a.z || 1, b.z || 1, t), past: lerp(a.past || 0, b.past || 0, t) }),
+    /** Nuqta v ko'rinishida ekranning qayerida turadi: 0 — tepa, 1 — past */
+    balandlik(v, nuqta) {
+      const c = new THREE.PerspectiveCamera(burchak(v.z || 1), camera.aspect);
+      c.position.fromArray(v.pos);
+      c.lookAt(...v.nishon);
+      c.updateMatrixWorld();
+      return (1 - new THREE.Vector3(...nuqta).project(c).y) / 2 + (v.past || 0);
+    },
     tezlik(v) {
       tezlik = v;
     },
@@ -121,11 +131,17 @@ export function createSahna({ root, fon = 0x000000, yorqinlik = 1, tone = THREE.
 
   const o = new THREE.Vector3();
   const yuqori = new THREE.Vector3(0, 1, 0);
+  // Tor ekranda ham sahna eniga sig'sin
+  const burchak = (z) => {
+    const v1 = 2 * Math.atan(Math.tan((enFov * Math.PI) / 360) / camera.aspect);
+    return clamp(Math.max(fov, (v1 * 180) / Math.PI) / z, 10, 80);
+  };
   function kamera(dt) {
     const k = 1 - Math.exp(-tezlik * dt);
     joriy.pos.lerp(maqsad.pos, k);
     joriy.nishon.lerp(maqsad.nishon, k);
     joriy.z = lerp(joriy.z, maqsad.z, k);
+    joriy.past = lerp(joriy.past, maqsad.past, k);
     siljish.x = lerp(siljish.x, siljish.mx, 1 - Math.exp(-3 * dt));
     siljish.y = lerp(siljish.y, siljish.my, 1 - Math.exp(-3 * dt));
     camera.position.copy(joriy.pos);
@@ -134,9 +150,9 @@ export function createSahna({ root, fon = 0x000000, yorqinlik = 1, tone = THREE.
     camera.position.addScaledVector(o, siljish.x * d * 0.055 + (calm ? 0 : Math.sin(vaqt * 0.32) * d * 0.008));
     camera.position.y += -siljish.y * d * 0.03 + (calm ? 0 : Math.sin(vaqt * 0.43) * d * 0.004);
     camera.lookAt(joriy.nishon);
-    // Tor ekranda ham sahna eniga sig'sin
-    const v1 = 2 * Math.atan(Math.tan((enFov * Math.PI) / 360) / camera.aspect);
-    camera.fov = clamp(Math.max(fov, (v1 * 180) / Math.PI) / joriy.z, 10, 80);
+    camera.fov = burchak(joriy.z);
+    if (Math.abs(joriy.past) > 0.0005) camera.setViewOffset(en, boy, 0, -joriy.past * boy, en, boy);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
 
