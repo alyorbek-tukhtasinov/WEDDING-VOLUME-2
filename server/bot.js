@@ -1133,7 +1133,7 @@ async function onUpdate(u) {
       if ((await channelMember(cb.from.id)) === false) {
         return tg('answerCallbackQuery', { callback_query_id: cb.id, text: 'Hali obuna bo‘lmagansiz — avval «📢 Kanalga obuna bo‘lish» ni bosing 🙂', show_alert: true }).catch(() => {});
       }
-      await tg('answerCallbackQuery', { callback_query_id: cb.id, text: 'Chegirma qo‘shildi 🎁' }).catch(() => {});
+      await tg('answerCallbackQuery', { callback_query_id: cb.id, text: promoOf(s)?.sale ? 'Sizda aksiya narxi — kanal chegirmasi unga qo‘shilmaydi 🎁' : 'Chegirma qo‘shildi 🎁' }).catch(() => {});
       if (cb.message) await tg('editMessageReplyMarkup', { chat_id: cb.from.id, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
       return payInstructions(cb.from.id, slug);
     }
