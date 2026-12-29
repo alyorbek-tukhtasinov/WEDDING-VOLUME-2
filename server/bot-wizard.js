@@ -205,7 +205,7 @@ const STEPS = {
   },
   date: {
     ask: (w) => [
-      `📅 <b>${w.data.kind === 'bday' ? (isParty(w) ? 'Bazm sanasi' : 'Tug‘ilgan kun sanasi (yaqinlashayotgan)') : 'Marosim sanasi'}</b>\n\nOyni tanlang, keyin kunni bosing 👇\nYoki yozib yuboring, masalan: <i>${dateExample()}</i>`,
+      `📅 <b>${w.data.kind === 'bday' ? (isParty(w) ? 'Bazm sanasi' : 'Tug‘ilgan kun sanasi (yaqinlashayotgan)') : 'Sana'}</b>\n\nOyni tanlang, keyin kunni bosing 👇\nYoki yozib yuboring, masalan: <i>${dateExample()}</i>`,
       kb(monthRows()),
     ],
     text: (w, t) => {
