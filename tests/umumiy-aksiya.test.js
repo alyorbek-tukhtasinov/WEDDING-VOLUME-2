@@ -103,9 +103,9 @@ test('/aksiya 50%: tasdiqdan keyin narx yarmi, xabar ketadi, muddati tugagach as
   await waitFor(() => sentTo(ADMIN.id).some((m) => /Yuborildi:/.test(m.text)));
   assert.equal(sentTo(503).length, 0, 'to‘laganga bormaydi');
   assert.equal(sentTo(508).length, 1);
-  assert.ok(!buttons(lastTo(508)).some((b) => /Taklifnomam/.test(b.text)));
+  assert.ok(!buttons(lastTo(508)).some((b) => /^💌 Taklifnomam —/.test(b.text)));
   assert.equal(buttons(lastTo(501))[0].text, '💌 Taklifnomam — 35 000 so‘m');
-  assert.ok(!buttons(lastTo(505)).some((b) => /Taklifnomam/.test(b.text)), 'tug‘ilgan kunga aksiya yo‘q');
+  assert.ok(!buttons(lastTo(505)).some((b) => /^💌 Taklifnomam —/.test(b.text)), 'tug‘ilgan kunga aksiya yo‘q');
   assert.deepEqual(['draft', 'paid', 'in-check', 'bday', 'ny', 'own'].map((x) => promoAmount(readSite(x))), [35000, 0, 0, 0, 0, 35000]);
 
   await onUpdate(msg({ id: 508, first_name: 'Yangi' }, '/start'));

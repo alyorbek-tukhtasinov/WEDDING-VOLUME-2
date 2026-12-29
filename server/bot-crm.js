@@ -588,18 +588,25 @@ export function saleUntil(dm, now = Date.now()) {
 /** Ommaviy xabar; draft — mijozning to'lanmagan to'y taklifnomasi (bo'lsa — unga alohida tugma) */
 function saleMessage({ percent, until }, draft = null) {
   const winter = [0, 11].includes(new Date(until + 5 * HOUR).getUTCMonth());
-  const rows = [[{ text: '✨ Bepul yaratib ko‘rish', callback_data: 'new:' }], [{ text: '👀 Namunalar', callback_data: 'demos' }]];
+  const cheap = percent === 50 ? 'yarim narxda' : `${percent}% arzon`;
+  const price = `<s>${fmtSum(PRICE())}</s> → <b>${fmtSum(PRICE() - percentOff(PRICE(), percent))}</b>`;
+  const bot = D.botName?.() || '';
+  const rows = [[{ text: '💍 Taklifnomamni yasash', callback_data: 'new:' }], [{ text: '👀 Namunalarni ko‘rish', callback_data: 'demos' }]];
   if (draft) rows.unshift([{ text: `💌 Taklifnomam — ${fmtSum(D.siteTotal(draft))}`, callback_data: `wz:show:${draft.slug}` }]);
+  if (bot) {
+    const shareText = `To‘yingizga onlayn taklifnoma — ${fmtWhen(until)} gacha ${cheap}! Avval bepul yasab ko‘rasiz 💍`;
+    rows.push([{ text: '📤 To‘yi yaqin tanishimga yuborish', url: `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${bot}?start=ulashish`)}&text=${encodeURIComponent(shareText)}` }]);
+  }
   return {
     text:
-      `${winter ? '🎄 <b>Yangi yil aksiyasi' : '🎁 <b>Aksiya'}: to‘y taklifnomalariga −${percent}%!</b>\n\n` +
-      `To‘yingiz yaqinmi? Onlayn taklifnomani hozir arzonroq oling:\n\n` +
-      `<s>${fmtSum(PRICE())}</s> → <b>${fmtSum(PRICE() - percentOff(PRICE(), percent))}</b>\n\n` +
-      `💌 Musiqa, to‘y dasturi, xarita va mehmonlar javobi — bitta chiroyli saytda\n` +
-      `✨ Avval bepul ko‘rasiz, yoqsa to‘laysiz\n` +
-      `⏱ 2–3 daqiqada tayyor\n\n` +
-      `⏰ Aksiya faqat <b>${fmtWhen(until)}</b> gacha.` +
-      (winter ? `\n\nYangi yilingiz muborak bo‘lsin! 🤍` : ''),
+      `💍 <b>Mehmoningiz havolani ochadi, musiqa yangraydi va ekranda ismlaringiz paydo bo‘ladi…</b>\n\n` +
+      `To‘yingizga shunday taklifnomani hozir o‘zingiz yasang${winter ? ' — Yangi yil sharofati bilan' : ','} <b>${cheap}</b>${winter ? ' 🎄' : ''}\n\n` +
+      `${price}\n\n` +
+      `✨ Ismlar va sanani yozasiz, 2–3 daqiqada tayyor\n` +
+      `👀 Avval bepul ko‘rasiz, yoqsa to‘laysiz\n` +
+      `⏰ Faqat <b>${fmtWhen(until)}</b> gacha\n\n` +
+      `🤍 <b>To‘yi yaqin tanishingiz bormi?</b> Shu xabarni unga ham yuboring, u ham ${cheap} olsin.` +
+      (bot ? `\n\n👉 @${bot}` : ''),
     parse_mode: 'HTML',
     disable_web_page_preview: true,
     reply_markup: { inline_keyboard: rows },

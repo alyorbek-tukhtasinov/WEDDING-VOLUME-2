@@ -1327,6 +1327,6 @@ const isMain = () => {
 };
 if (process.argv[1] && isMain()) main();
 
-setupCrm({ send, siteTotal, payInstructions, namesOf, log });
+setupCrm({ send, siteTotal, payInstructions, namesOf, log, botName: () => BOT_USERNAME });
 
 export { onUpdate, processQueue, askReviews, runFollowups };
