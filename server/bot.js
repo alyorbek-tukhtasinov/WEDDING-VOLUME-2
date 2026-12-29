@@ -13,10 +13,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { tg, tgUpload, tgDownload, BOT_TOKEN, adminIds, isAdmin, appUrl, siteUrlOf, siteDomain, PRICE, VIDEO_PRICE, NY_PRICE, nyOpen, fmtSum } from './telegram.js';
+import { tg, tgUpload, tgDownload, BOT_TOKEN, adminIds, isAdmin, appUrl, siteUrlOf, siteDomain, PRICE, VIDEO_PRICE, NY_PRICE, nyOpen, fmtSum, fmtWhen } from './telegram.js';
 import { isNewYear, NY_TEMPLATES, findNyTemplate } from '../src/lib/newyear.js';
 import { listNyTracks, addNyTrack, removeNyTrack, NY_AUDIO } from './ny-music.js';
-import { DATA_DIR, ensureDirs, listSites, readSite, writeSite, updateMeta, removeSite, takeQueue, sitesOf, STATUS, enqueue, recordLead, readLeads, touchLead, promoAmount } from './data.js';
+import { DATA_DIR, ensureDirs, listSites, readSite, writeSite, updateMeta, removeSite, takeQueue, sitesOf, STATUS, enqueue, recordLead, readLeads, touchLead, promoAmount, promoOf, ownPromo, sealedPromo, saleLine } from './data.js';
 import { DEMOS, findDemo, demoUrl, demosMenu, sendDemos } from './demos.js';
 import { startWizard, onWizardCallback, onWizardMessage, cancelWizard, showSummary } from './bot-wizard.js';
 import { validateConfig } from '../src/lib/config.js';
@@ -179,7 +179,7 @@ async function start(msg) {
     msg.chat.id,
     `Assalomu alaykum${name ? `, ${name}` : ''}! 🌸\n\n` +
       `To‘y yoki tug‘ilgan kun uchun <b>onlayn taklifnoma</b> — musiqa, sana, xarita va mehmonlar javobi bilan chiroyli sayt.\n\n` +
-      `✨ Ismlar va sanani yozasiz — <b>2–3 daqiqada</b> taklifnomangizni <b>bepul ko‘rasiz</b>. Yoqsa, to‘laysiz: <b>${fmtSum(PRICE())}</b>.\n\n` +
+      `✨ Ismlar va sanani yozasiz — <b>2–3 daqiqada</b> taklifnomangizni <b>bepul ko‘rasiz</b>. Yoqsa, to‘laysiz: <b>${fmtSum(PRICE())}</b>.\n${saleLine()}\n` +
       `⭐ Mijozlar fikri: ${REVIEWS_CHANNEL()}\n📢 Kanalimiz: ${MAIN_CHANNEL()}`,
     // Reklamadagi dizayn bilan kelganda — tugma keyingi xabarda (showDesign), bu yerda menyu
     { reply_markup: t ? mainKeyboard(msg.from.id) : startButtons(msg.from.id) },
@@ -261,7 +261,7 @@ const CHANNEL_DISCOUNT = () => Math.max(0, Number(env('CHANNEL_DISCOUNT', '5000'
 const siteTotal = (s) =>
   s.meta.noDiscount
     ? s.meta.price || PRICE()
-    : (s.meta.price || PRICE()) + (s.meta.video?.status === 'with-site' ? s.meta.video.price || VIDEO_PRICE() : 0) - (s.meta.discount?.amount || 0) - promoAmount(s.meta);
+    : (s.meta.price || PRICE()) + (s.meta.video?.status === 'with-site' ? s.meta.video.price || VIDEO_PRICE() : 0) - (s.meta.discount?.amount || 0) - promoAmount(s);
 
 async function payInstructions(chatId, slug) {
   let s = readSite(slug);
@@ -280,11 +280,12 @@ async function payInstructions(chatId, slug) {
     s = readSite(slug);
   }
   // Maxsus chegirma muddati ichida to'lov sahifasi ochilsa — keyin ham amal qiladi (mijoz kechroq to'lasa ham)
-  if (!s.meta.noDiscount && promoAmount(s.meta) && !s.meta.promo.locked && s.meta.status !== STATUS.receipt) {
+  if (!s.meta.noDiscount && ownPromo(s.meta) && !s.meta.promo.locked && s.meta.status !== STATUS.receipt) {
     updateMeta(slug, (m) => ({ ...m, promo: { ...m.promo, locked: true } }));
     s = readSite(slug);
   }
-  const promo = s.meta.noDiscount ? 0 : promoAmount(s.meta);
+  const special = s.meta.noDiscount ? null : promoOf(s);
+  const promo = special?.amount || 0;
   const card = env('PAY_CARD');
   const holder = env('PAY_CARD_HOLDER');
   const note = env('PAY_NOTE');
@@ -299,7 +300,7 @@ async function payInstructions(chatId, slug) {
       (withVideo || disc || promo ? `Taklifnoma: ${fmtSum(price)}\n` : '') +
       (withVideo ? `🎬 Instagram video: ${fmtSum(s.meta.video.price || VIDEO_PRICE())}\n` : '') +
       (disc ? `📢 Kanalimizga obuna bo‘lganingiz uchun chegirma: <b>−${fmtSum(disc)}</b> 🎁\n` : '') +
-      (promo ? `🎁 Maxsus chegirma: <b>−${fmtSum(promo)}</b>\n` : '') +
+      (promo ? `🎁 ${special.sale ? `Aksiya −${special.percent}% (${fmtWhen(Date.parse(special.until))} gacha)` : 'Maxsus chegirma'}: <b>−${fmtSum(promo)}</b>\n` : '') +
       `Summa: <b>${fmtSum(total)}</b>\n` +
       (offer
         ? `\n🎁 <b>${fmtSum(CHANNEL_DISCOUNT())} chegirma oling!</b> ${esc(MAIN_CHANNEL())} kanalimizga obuna bo‘ling — summa <b>${fmtSum(total - CHANNEL_DISCOUNT())}</b> bo‘ladi. ` +
@@ -354,12 +355,13 @@ async function onReceipt(msg) {
     if (auto) return send(msg.chat.id, '✅ To‘lovingiz allaqachon avtomatik tasdiqlangan — chek kerak emas. Rahmat!', { reply_markup: mainKeyboard(userId) });
     return send(msg.chat.id, 'Hozir to‘lov kutilayotgan taklifnoma yo‘q. Avval taklifnomani yarating va «💳 To‘lov qilish»ni bosing 🙂', { reply_markup: mainKeyboard(userId) });
   }
-  const { s, kind } = waiting[0];
+  let { s, kind } = waiting[0];
   const photo = msg.photo?.at(-1)?.file_id;
   const doc = msg.document?.file_id;
   const receipt = { fileId: photo || doc, kind: photo ? 'photo' : 'document', at: new Date().toISOString(), messageId: msg.message_id };
   if (kind === 'video') return onVideoReceipt(msg, s, receipt);
-  updateMeta(s.slug, (m) => ({ ...m, status: STATUS.receipt, receipt }));
+  const promo = sealedPromo(s);
+  s = updateAndRead(s.slug, (m) => ({ ...m, status: STATUS.receipt, receipt, promo }));
   track(userId, 'receipt', { slug: s.slug });
   await send(msg.chat.id, '🧾 Chek qabul qilindi! Tekshirib, tez orada tasdiqlaymiz. Odatda bu bir necha daqiqa oladi ⏳', { reply_markup: mainKeyboard(userId) });
 
@@ -372,8 +374,8 @@ async function onReceipt(msg) {
     `💰 ${fmtSum(siteTotal(s))}` +
     (s.meta.video?.status === 'with-site' ? ' (sayt + 🎬 video)' : '') +
     (s.meta.discount?.amount ? `\n📢 Kanalga obuna bo‘lgani uchun <b>${fmtSum(s.meta.discount.amount)}</b> chegirma berilgan` : '') +
-    (promoAmount(s.meta) ? `\n🎁 Maxsus chegirma <b>${fmtSum(promoAmount(s.meta))}</b> berilgan` : '') +
-    (s.meta.discount?.amount || promoAmount(s.meta) ? ` (to‘liq narx: ${fmtSum(siteTotal(s) + (s.meta.discount?.amount || 0) + promoAmount(s.meta))})` : '') +
+    (promoAmount(s) ? `\n🎁 Maxsus chegirma <b>${fmtSum(promoAmount(s))}</b> berilgan` : '') +
+    (s.meta.discount?.amount || promoAmount(s) ? ` (to‘liq narx: ${fmtSum(siteTotal(s) + (s.meta.discount?.amount || 0) + promoAmount(s))})` : '') +
     `\n👤 ${esc(owner.name || '')}${owner.username ? ` (@${esc(owner.username)})` : ''} · ID <code>${owner.id}</code>\n` +
     `🔗 ${s.slug}.${siteDomain()}`;
   const keyboard = { inline_keyboard: [[{ text: '✅ Tasdiqlash', callback_data: `ok:${s.slug}` }, { text: '❌ Rad etish', callback_data: `no:${s.slug}` }]] };
@@ -462,8 +464,8 @@ async function approveSite(slug, by) {
   const s = readSite(slug);
   const withVideo = s.meta.video?.status === 'with-site';
   const paidAt = new Date().toISOString();
-  updateMeta(slug, (m) => ({ ...m, status: STATUS.paid, paidAt, paidAmount: siteTotal(s), approvedBy: by, ...(withVideo ? { video: { ...m.video, status: 'paid', paidAt } } : {}) }));
-  await recordFinance(slug, siteTotal(s), [withVideo ? '+ video' : '', s.meta.discount?.amount ? `(kanal chegirmasi −${s.meta.discount.amount})` : '', promoAmount(s.meta) ? `(maxsus chegirma −${promoAmount(s.meta)})` : ''].filter(Boolean).join(' '));
+  updateMeta(slug, (m) => ({ ...m, status: STATUS.paid, paidAt, paidAmount: siteTotal(s), approvedBy: by, promo: sealedPromo(s), ...(withVideo ? { video: { ...m.video, status: 'paid', paidAt } } : {}) }));
+  await recordFinance(slug, siteTotal(s), [withVideo ? '+ video' : '', s.meta.discount?.amount ? `(kanal chegirmasi −${s.meta.discount.amount})` : '', promoAmount(s) ? `(maxsus chegirma −${promoAmount(s)})` : ''].filter(Boolean).join(' '));
   enqueue({ type: 'build', slug, reason: 'paid', notify: true });
   track(s.meta.owner?.id, 'paid', { slug });
   await send(s.meta.owner.id, '✅ To‘lovingiz tasdiqlandi! Saytingiz tayyorlanmoqda — 1–2 daqiqada havolani yuboramiz 🎉');

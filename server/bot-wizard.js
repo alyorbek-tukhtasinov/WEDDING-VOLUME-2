@@ -5,9 +5,9 @@
 // Holat: <DATA_DIR>/wizard.json — { [userId]: { slug, step, data, edit } } (bot qayta ishga tushsa ham saqlanadi).
 import fs from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, ROOT, readSite, STATUS, promoAmount } from './data.js';
+import { DATA_DIR, ROOT, readSite, STATUS, promoOf } from './data.js';
 import { MUSIC_LIBRARY, findTrack } from '../src/lib/music.js';
-import { tg, tgUpload, tgDownload, previewButton, siteUrlOf, siteDomain, fmtSum, PRICE, NY_PRICE, nyOpen } from './telegram.js';
+import { tg, tgUpload, tgDownload, previewButton, siteUrlOf, siteDomain, fmtSum, fmtWhen, PRICE, NY_PRICE, nyOpen } from './telegram.js';
 import { NY_TEMPLATES, findNyTemplate, RELATIONS, findRelation, NY_LIMITS, parseRecipientName, cleanText, charCount, fillGreeting, pickGreeting, isNewYear } from '../src/lib/newyear.js';
 import { listNyTracks, findNyTrack, nyTrackPath, setNyTrackFileId } from './ny-music.js';
 import { save, saveBirthday, saveBotPhoto, saveNewYear, saveNyPhoto, APP_TEMPLATES, BDAY_TEMPLATES, BDAY_SLOTS, MAX_BDAY_PHOTOS } from './app-api.js';
@@ -837,9 +837,10 @@ export async function showSummary(chatId, user, slug, title = '') {
   const disc = Math.max(0, Number(String(process.env.CHANNEL_DISCOUNT ?? '5000').replace(/\D/g, '')) || 0);
   if (!paid) {
     lines.push('', `💰 Narxi: <b>${fmtSum(s.meta.price || PRICE())}</b> — avval ko‘rib chiqing, yoqsa to‘lov qilasiz.`);
-    if (disc) lines.push(`🎁 Kanalimizga obuna bo‘lsangiz — <b>${fmtSum((s.meta.price || PRICE()) - disc)}</b>`);
-    const promo = promoAmount(s.meta);
-    if (promo) lines.push(`🔥 Sizga maxsus chegirma: <b>−${fmtSum(promo)}</b>${s.meta.promo.locked ? '' : ' (24 soat)'}`);
+    const promo = promoOf(s);
+    if (promo?.sale) lines.push(`🔥 Aksiya −${promo.percent}%: <b>${fmtSum((s.meta.price || PRICE()) - promo.amount)}</b> — ${fmtWhen(Date.parse(promo.until))} gacha`);
+    else if (promo) lines.push(`🔥 Sizga maxsus chegirma: <b>−${fmtSum(promo.amount)}</b>${promo.locked ? '' : ' (24 soat)'}`);
+    if (disc) lines.push(`🎁 Kanalimizga obuna bo‘lsangiz — <b>${fmtSum((s.meta.price || PRICE()) - (promo?.amount || 0) - disc)}</b>`);
   }
   const view = previewButton(paid ? '🌐 Saytni ochish' : '👀 Ko‘rib chiqish', slug, { paid });
   const rows = [];

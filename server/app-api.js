@@ -22,7 +22,7 @@ import { birthdayConfig, cleanBirthday } from '../panel/birthday.js';
 import { verifyInitData, BOT_TOKEN, PRICE, NY_PRICE, VIDEO_PRICE, siteUrlOf, siteDomain, mediaKey, isAdmin, PREVIEW_TTL } from './telegram.js';
 import { NY_IDS, NY_LIMITS, RELATION_IDS, cleanText, charCount, parseRecipientName, newYearDate, isNewYear } from '../src/lib/newyear.js';
 import { findNyTrack, nyTrackPath, NY_AUDIO } from './ny-music.js';
-import { readSite, writeSite, sitesOf, removeSite, enqueue, STATUS, mediaFiles, isSlug, leadSource } from './data.js';
+import { readSite, writeSite, sitesOf, removeSite, enqueue, STATUS, mediaFiles, isSlug, leadSource, readSale, percentOff } from './data.js';
 import { takenSlugs } from './panel.js';
 import { findSlot, getField, setField, usedMedia } from '../src/lib/photo-slots.js';
 import fs from 'node:fs';
@@ -660,7 +660,7 @@ export async function appHandler(req, res, name) {
         ok: true,
         user: { id: user.id, name: user.first_name || '' },
         sites: sitesOf(user.id).map(summary).sort((a, b) => (a.date < b.date ? 1 : -1)),
-        price: PRICE(),
+        price: PRICE() - percentOff(PRICE(), readSale()?.percent || 0), // ilovada faqat to'y taklifnomalari
         videoPrice: VIDEO_PRICE(),
         domain: siteDomain(),
         templates: APP_TEMPLATES,

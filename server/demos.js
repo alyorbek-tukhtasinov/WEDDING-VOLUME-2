@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tg, tgUpload, siteDomain, nyOpen, NY_PRICE, PRICE, fmtSum } from './telegram.js';
-import { DATA_DIR } from './data.js';
+import { DATA_DIR, saleLine } from './data.js';
 import { NY_TEMPLATES } from '../src/lib/newyear.js';
 
 const SHOTS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'demo-shots');
@@ -126,7 +126,7 @@ export async function sendDemos(chatId, userId, group, { log = () => {} } = {}) 
     await tg('sendMessage', {
       chat_id: chatId,
       parse_mode: 'HTML',
-      text: `☝️ Yoqqan dizayn ostidagi <b>«✨ Shu dizaynda yaratish»</b> tugmasini bosing. Avval bepul ko‘rasiz, yoqsa to‘laysiz: <b>${fmtSum(group === NY ? NY_PRICE() : PRICE())}</b>.`,
+      text: `☝️ Yoqqan dizayn ostidagi <b>«✨ Shu dizaynda yaratish»</b> tugmasini bosing. Avval bepul ko‘rasiz, yoqsa to‘laysiz: <b>${fmtSum(group === NY ? NY_PRICE() : PRICE())}</b>.${group === 'toy' ? `\n\n${saleLine()}` : ''}`,
       reply_markup: { inline_keyboard: groupButtons(groups.filter(([g]) => g !== group)) },
     });
   } catch (err) {

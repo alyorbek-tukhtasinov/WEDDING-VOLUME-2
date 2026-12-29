@@ -14,6 +14,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { SLUG_RE } from '../api/_lib/slug.js';
+import { isNewYear } from '../src/lib/newyear.js';
+import { PRICE, fmtSum, fmtWhen } from './telegram.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SERVER_DATA = '/opt/taklifnoma/data';
@@ -156,12 +158,61 @@ export function markLeadBlocked(userId) {
   leads[id] = { ...(leads[id] || { src: 'organik', at: new Date().toISOString() }), blocked: true };
   writeAtomic(leadsFile(), JSON.stringify(leads));
 }
-/** Vaqtinchalik chegirma (eslatma yoki admin bergan): muddati ichida yoki to'lov sahifasi shu muddatda ochilgan bo'lsa (locked) */
-export const promoAmount = (meta) => {
-  const p = meta?.promo;
-  if (!p?.amount) return 0;
-  return p.locked || Date.now() < Date.parse(p.until) ? p.amount : 0;
+/* ------------------------------------ Chegirmalar ------------------------------------ */
+// Umumiy aksiya (/aksiya 50% 03.01): <DATA_DIR>/sale.json → { percent, until }. Faqat to'y marosimlari
+// taklifnomalariga; muddati tugashi bilan narx o'zi asliga qaytadi.
+const saleFile = () => path.join(DATA_DIR(), 'sale.json');
+/** Hozir amaldagi umumiy aksiya; graceMs — tugagandan keyin yana qancha vaqt hisobga olinsin */
+export function readSale(graceMs = 0) {
+  try {
+    const s = JSON.parse(fs.readFileSync(saleFile(), 'utf8'));
+    return s.percent > 0 && Date.now() <= Date.parse(s.until) + graceMs ? s : null;
+  } catch {
+    return null;
+  }
+}
+export function writeSale(sale) {
+  if (!sale) return fs.rmSync(saleFile(), { force: true });
+  writeAtomic(saleFile(), JSON.stringify(sale));
+}
+/** Foizli chegirma summasi (ming so'mgacha yaxlitlanadi) */
+export const percentOff = (price, percent) => Math.round((price * percent) / 100 / 1000) * 1000;
+
+/** Umumiy aksiya qatori (aksiya yo'q bo'lsa — bo'sh) */
+export const saleLine = () => {
+  const sale = readSale();
+  return sale ? `🎁 <b>Aksiya:</b> to‘y taklifnomalari −${sale.percent}% — <s>${fmtSum(PRICE())}</s> <b>${fmtSum(PRICE() - percentOff(PRICE(), sale.percent))}</b>, ${fmtWhen(Date.parse(sale.until))} gacha.\n` : '';
 };
+
+/** Shu saytga umumiy aksiya chegirmasi: faqat to'lanmagan to'y taklifnomasi (tug'ilgan kun va Yangi yil tabrigi — yo'q) */
+export function saleFor(s, graceMs = 0) {
+  if (!s?.meta || s.meta.noDiscount || s.config?.person || isNewYear(s.config)) return null;
+  if ([STATUS.receipt, STATUS.paid].includes(s.meta.status)) return null;
+  const sale = readSale(graceMs);
+  return sale && { sale: true, percent: sale.percent, until: sale.until, amount: percentOff(s.meta.price || PRICE(), sale.percent) };
+}
+/** Shaxsiy chegirma (eslatma yoki admin bergan): muddati ichida yoki to'lov sahifasi shu muddatda ochilgan bo'lsa (locked) */
+export const ownPromo = (meta) => {
+  const p = meta?.promo;
+  return p?.amount && (p.locked || Date.now() < Date.parse(p.until)) ? p : null;
+};
+/** Amaldagi maxsus chegirma: shaxsiy va umumiydan kattasi (qo'shilmaydi) */
+export function promoOf(s, graceMs = 0) {
+  const own = ownPromo(s?.meta);
+  const sale = saleFor(s, graceMs);
+  return sale && sale.amount > (own?.amount || 0) ? sale : own;
+}
+export const promoAmount = (s) => promoOf(s)?.amount || 0;
+/**
+ * Chek yuborilganda / tasdiqlanganda meta.promo ga yoziladigan qiymat: umumiy aksiya tugagach ham summa o'zgarmasin.
+ * Aksiya vaqtida to'lov sahifasini ochgan mijozning cheki yarim tundan keyin 1 soatgacha kechiksa ham hisoblanadi.
+ */
+export function sealedPromo(s) {
+  const sale = readSale(3600e3);
+  const opened = sale && Date.parse(s.meta.awaitingAt || '') <= Date.parse(sale.until);
+  const p = promoOf(s, opened ? 3600e3 : 0);
+  return p?.sale ? { amount: p.amount, until: p.until, by: 'umumiy aksiya', locked: true } : s.meta.promo;
+}
 export const leadSource = (userId) => readLeads()[String(userId)]?.src || '';
 
 export function enqueue(event) {

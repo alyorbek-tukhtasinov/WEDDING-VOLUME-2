@@ -2,6 +2,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { newYearDate } from '../src/lib/newyear.js';
+import { MONTHS } from '../src/lib/config.js';
 
 const env = (k, d = '') => (process.env[k] || d).trim();
 export const BOT_TOKEN = () => env('BOT_TOKEN');
@@ -155,3 +156,9 @@ export async function tgDownload(fileId, { maxBytes = 20e6 } = {}) {
   if (!res.ok) throw new Error(`yuklab bo'lmadi (${res.status})`);
   return Buffer.from(await res.arrayBuffer());
 }
+
+/** "3-yanvar, soat 23:59" (Toshkent vaqti) */
+export const fmtWhen = (t) => {
+  const d = new Date(t + 5 * 3600e3);
+  return `${d.getUTCDate()}-${MONTHS[d.getUTCMonth()]}, soat ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+};
