@@ -22,6 +22,7 @@ export const DEMOS = [
   { id: 'volume2', group: 'toy', title: '🕊 Klassik (oq-oltin)', slug: 'demo', about: 'Oq konvert, qizil muhr bosiladi va taklifnoma ochiladi.' },
   { id: 'suzani', group: 'toy', title: '🪡 Suzani', slug: 'demo-suzani', about: 'O‘zbek suzanisi ko‘z oldingizda tikiladi; milliy uslub.' },
   { id: 'chimildiq', group: 'toy', title: '🎀 Chimildiq (atlas parda)', slug: 'demo-chimildiq', about: 'Atlas parda barmoq bilan ochiladi, ismlar atlas iplaridan to‘qiladi.' },
+  { id: 'saroy', group: 'toy', title: '👑 Saroy (zarhal zal)', slug: 'demo-saroy', about: 'Zarhal eshik ochiladi, qandilli zalda ismlar oltin ramkada chiqadi.' },
   { id: 'bulut', group: 'toy', title: '✈️ Bulutlar ustida', slug: 'demo-bulut', about: 'Samolyot chiptasi ko‘rinishidagi taklifnoma.' },
   { id: 'kitob', group: 'toy', title: '📖 3D sehrli kitob', slug: 'demo-kitob', about: 'Varaqlanadigan 3D kitob, har sahifada yangi sahna.' },
   { id: 'yz', group: 'toy', title: '🎬 Kino uslubida', slug: 'demo-yz', about: 'Qora-tilla ranglar, katta suratlar, kino afishasi kabi.' },

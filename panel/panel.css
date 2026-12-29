@@ -312,6 +312,11 @@ a {
   color: #f8f4f0;
 }
 
+.badge--saroy {
+  background: #04221a;
+  color: #e3bd6c;
+}
+
 .badge--kitob {
   background: #5e1528;
   color: #f4d98e;

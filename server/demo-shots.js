@@ -26,6 +26,7 @@ const RECIPES = {
   bulut: { wait: 12000 },
   suzani: { wait: 9000 },
   chimildiq: { wait: 9000 },
+  saroy: { wait: 9000 },
   nyosmon: { open: 'text=Archani yoq', wait: 15000 },
   globus: { open: '#och', wait: 2500, qadam: 12 },
   sovga: { open: '#och', wait: 2500, qadam: 12 },

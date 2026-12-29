@@ -3,6 +3,7 @@
 //   • /mijozlar — mijozlar ro'yxati holat bo'yicha (qoralama, to'lov kutilmoqda, chek, to'lagan, faqat kirganlar);
 //     har bir mijoz kartasi: xabar yozish, eslatma yuborish, 24 soatlik chegirma, to'lov ma'lumotini yuborish.
 //   • /xabar — ommaviy xabar (matn, rasm, video…) tanlangan guruhga; avval ko'rib, keyin tasdiqlanadi.
+//   • /yangilik — yangi dizaynlar haqida tayyor xabar (rasm va tugmalar bilan): avval namuna, keyin bitta tasdiq.
 //   • Eslatmalar (FOLLOWUP=0 — o'chirish): to'lanmagan taklifnoma egasiga 3 bosqichda, Toshkent 9:00–21:00 da:
 //       1) oxirgi o'zgarishdan ~2 soat keyin — "taklifnomangiz tayyor, bir qadam qoldi";
 //       2) yana ~22 soatdan keyin — 24 soatlik maxsus chegirma (FOLLOWUP_DISCOUNT, standart 10 000);
@@ -21,7 +22,8 @@ import path from 'node:path';
 import { DATA_DIR, listSites, readSite, updateMeta, readLeads, markLeadBlocked, updateLead, promoAmount, promoOf, ownPromo, saleFor, readSale, writeSale, percentOff, STATUS } from './data.js';
 import { wizardStates, stepsLeft, DESIGNS, BDESIGNS } from './bot-wizard.js';
 import { track } from './funnel.js';
-import { tg, adminIds, isAdmin, previewButton, siteUrlOf, fmtSum, fmtWhen, PRICE } from './telegram.js';
+import { tg, tgUpload, adminIds, isAdmin, previewButton, siteUrlOf, fmtSum, fmtWhen, PRICE } from './telegram.js';
+import { shotFile } from './demos.js';
 import { validateConfig, MONTHS } from '../src/lib/config.js';
 import { isNewYear } from '../src/lib/newyear.js';
 import { findEvent } from '../src/lib/events.js';
@@ -633,6 +635,42 @@ async function salePreview(chatId, percent, until) {
   });
 }
 
+/* ------------------------------------ Yangi dizaynlar xabari (/yangilik) ------------------------------------ */
+// Yangi dizayn chiqqanda shu ro'yxat, matn va server/demo-shots/yangi-dizaynlar.jpg almashtiriladi
+const NEWS = ['chimildiq', 'saroy'];
+
+function newsMessage() {
+  const sale = readSale();
+  const title = (id) => DESIGNS.find(([d]) => d === id)[1].replace(/ \(.*\)$/, '');
+  return {
+    caption:
+      `✨ <b>Botda ikkita yangi to‘y dizayni!</b>\n\n` +
+      `🎀 <b>Chimildiq</b>: mehmoningiz atlas pardani barmog‘i bilan ochadi, ismlaringiz atlas iplaridan to‘qiladi.\n\n` +
+      `👑 <b>Saroy</b>: zarhal eshik ochiladi, qandilli zalda ismlaringiz oltin ramkada chiqadi.\n\n` +
+      `Ismlar va sanani yozasiz, 2–3 daqiqada tayyor. Avval bepul ko‘rasiz, yoqsa to‘laysiz.` +
+      (sale ? `\n\n🎁 ${fmtWhen(Date.parse(sale.until))} gacha: <s>${fmtSum(PRICE())}</s> <b>${fmtSum(PRICE() - percentOff(PRICE(), sale.percent))}</b>` : ''),
+    parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: [...NEWS.map((id) => [{ text: `${title(id)} dizaynida yaratish`, callback_data: `new:${id}` }]), [{ text: '👀 Namunalarni ko‘rish', callback_data: 'demos' }]] },
+  };
+}
+
+async function newsPreview(chatId) {
+  let photo;
+  try {
+    const m = await tgUpload('sendPhoto', { chat_id: chatId, ...newsMessage() }, { field: 'photo', path: shotFile('yangi-dizaynlar'), name: 'yangi-dizaynlar.jpg' });
+    photo = m?.photo?.at(-1)?.file_id;
+  } catch (e) {
+    D.log('! yangilik namunasi:', e.message);
+  }
+  if (!photo) return tryTg('sendMessage', { chat_id: chatId, text: '❌ Namunani yuborib bo‘lmadi. Birozdan keyin /yangilik ni qayta yozing.' });
+  setMode(chatId, { mode: 'news', photo });
+  await tryTg('sendMessage', {
+    chat_id: chatId,
+    text: '☝️ Mijozlarga shu xabar tugmalari bilan boradi. Yuboramizmi?',
+    reply_markup: { inline_keyboard: [[{ text: `👥 Hammaga (${audience('all').length})`, callback_data: 'm:nw' }], [{ text: '❌ Bekor', callback_data: 'm:x' }]] },
+  });
+}
+
 let broadcasting = false;
 async function runBroadcast(adminId, mode) {
   const ids = audience(mode.seg);
@@ -645,7 +683,9 @@ async function runBroadcast(adminId, mode) {
     for (const id of ids) {
       const r = mode.sale
         ? await tryTg('sendMessage', { chat_id: id, ...saleMessage(mode.sale, drafts.get(id)) })
-        : await tryTg('copyMessage', { chat_id: id, from_chat_id: mode.from, message_id: mode.msgId });
+        : mode.photo
+          ? await tryTg('sendPhoto', { chat_id: id, photo: mode.photo, ...newsMessage() })
+          : await tryTg('copyMessage', { chat_id: id, from_chat_id: mode.from, message_id: mode.msgId });
       if (r.ok) {
         ok++;
         if (mode.sale) track(id, 'aksiya', { percent: mode.sale.percent });
@@ -753,6 +793,17 @@ export async function onCrmCallback(cb) {
     runBroadcast(chatId, mode).catch((e) => D.log('! ommaviy xabar:', e.message));
     return true;
   }
+  if (act === 'nw') {
+    const mode = getMode(chatId);
+    if (!mode || mode.mode !== 'news') return (await answer('Xabar topilmadi — qaytadan /yangilik', true)), true;
+    if (broadcasting) return (await answer('Oldingi xabar hali yuborilmoqda ⏳', true)), true;
+    setMode(chatId, null);
+    await answer('Yuborilmoqda…');
+    if (cb.message) await tryTg('editMessageReplyMarkup', { chat_id: chatId, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } });
+    await tryTg('sendMessage', { chat_id: chatId, text: `⏳ ${audience('all').length} kishiga yuborilmoqda…` });
+    runBroadcast(chatId, { seg: 'all', photo: mode.photo }).catch((e) => D.log('! yangilik:', e.message));
+    return true;
+  }
   if (act === 'sl') {
     const mode = getMode(chatId);
     if (!mode || mode.mode !== 'sale' || mode.until < Date.now()) return (await answer('Aksiya topilmadi — qaytadan /aksiya', true)), true;
@@ -795,6 +846,7 @@ export async function onCrmAdminMessage(msg) {
   const chatId = msg.chat.id;
   if (text === '/mijozlar') return setMode(chatId, null), await crmOverview(chatId), true;
   if (text === '/xabar') return setMode(chatId, null), await broadcastMenu(chatId), true;
+  if (text === '/yangilik') return setMode(chatId, null), await newsPreview(chatId), true;
   if (text === '/aksiya' || text.startsWith('/aksiya ')) {
     setMode(chatId, null);
     const [, p, h] = text.split(/\s+/);

@@ -69,7 +69,7 @@ export function baseConfig(template) {
       effects: { countdown: true },
     };
   }
-  if (['suzani', 'chimildiq', 'kitob', 'bulut', 'volume3', 'volume4'].includes(template)) {
+  if (['suzani', 'chimildiq', 'saroy', 'kitob', 'bulut', 'volume3', 'volume4'].includes(template)) {
     return {
       template,
       couple: { groom: '', bride: '', initials: '' },

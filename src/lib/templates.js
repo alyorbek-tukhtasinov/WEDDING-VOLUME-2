@@ -36,6 +36,12 @@ export const TEMPLATES = [
     features: ['program', 'dressCode', 'contacts', 'rsvp', 'wishes'],
   },
   {
+    id: 'saroy',
+    title: 'Saroy',
+    description: 'Zarhal saroy eshigi ochiladi, mehmon qandilli malaxit zalga kiradi; ismlar katta zarhal ramkada, sana saroy soatida, dastur qizil gilamli zinada',
+    features: ['program', 'dressCode', 'contacts', 'rsvp', 'wishes'],
+  },
+  {
     id: 'kitob',
     title: '3D sehrli kitob',
     description: 'Charm muqovali kitob: varaqlar 3D aylanadi, har sahifada pop-up manzara, emoji-stikerlar, mehmonlar tilaklari devori',

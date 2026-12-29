@@ -1,0 +1,61 @@
+{
+  "template": "saroy",
+  "autoScroll": "auto",
+  "couple": {
+    "groom": "Temur",
+    "bride": "Gulnoza"
+  },
+  "event": {
+    "date": "2027-04-24",
+    "time": "18:00",
+    "timezone": "+05:00",
+    "durationHours": 5
+  },
+  "hosts": "Karimovlar va Rahimovlar oilasi",
+  "texts": {
+    "heroCaption": "Nikoh to‘yiga taklifnoma",
+    "greeting": "Hurmatli mehmonimiz!",
+    "invitation": "Sizni farzandlarimiz Temur va Gulnozaning nikoh to‘yiga taklif etamiz. Shu qutlug‘ kunda davramizning aziz mehmoni bo‘ling.",
+    "closing": "Tashrifingiz biz uchun katta sharaf!"
+  },
+  "venue": {
+    "name": "“Oqsaroy” to‘yxonasi",
+    "address": "Toshkent shahri, Yakkasaroy tumani",
+    "googleMaps": "https://www.google.com/maps/search/?api=1&query=41.285000%2C69.204000",
+    "yandexMaps": "https://yandex.uz/maps/?pt=69.204000,41.285000&z=16&l=map"
+  },
+  "program": [
+    {
+      "time": "18:00",
+      "title": "Mehmonlarni kutib olish"
+    },
+    {
+      "time": "18:30",
+      "title": "Kelin-kuyovning kirib kelishi"
+    },
+    {
+      "time": "19:00",
+      "title": "Tantanali ziyofat"
+    },
+    {
+      "time": "21:30",
+      "title": "To‘y tortini kesish"
+    }
+  ],
+  "dressCode": {
+    "text": "Klassik oqshom libosi.",
+    "colors": [
+      "#0a4636",
+      "#6d0a18",
+      "#d9b25f"
+    ]
+  },
+  "musicTrack": "musiqa-17",
+  "rsvp": {
+    "enabled": true,
+    "deadline": "2027-04-20",
+    "maxGuests": 5,
+    "showWishes": true
+  },
+  "contacts": []
+}

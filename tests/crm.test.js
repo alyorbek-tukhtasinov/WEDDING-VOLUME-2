@@ -31,6 +31,7 @@ before(async () => {
       res.setHeader('Content-Type', 'application/json');
       if (blockedIds.has(Number(body.chat_id))) return res.end(JSON.stringify({ ok: false, error_code: 403, description: 'Forbidden: bot was blocked by the user' }));
       if (method === 'getChatMember') return res.end(JSON.stringify({ ok: true, result: { status: 'left' } }));
+      if (method === 'sendPhoto') return res.end(JSON.stringify({ ok: true, result: { message_id: calls.length, photo: [{ file_id: 'PH-1' }] } }));
       if (method === 'sendAudio') return res.end(JSON.stringify({ ok: true, result: { message_id: calls.length, audio: { file_id: 'AUD-1' } } }));
       res.end(JSON.stringify({ ok: true, result: { message_id: calls.length } }));
     });
@@ -216,6 +217,27 @@ test('/xabar: guruh tanlash, ko‘rib tasdiqlash, bloklaganlar hisobga olinadi',
   assert.match(lastTo(ADMIN.id).text, /3 kishiga/);
   await onUpdate(msg(ADMIN, '/bekor'));
   assert.match(lastTo(ADMIN.id).text, /Bekor qilindi/);
+});
+
+test('/yangilik: namuna, bitta tasdiq, tugmali rasm hammaga bir marta', async () => {
+  const { onUpdate } = await import('../server/bot.js');
+  calls.length = 0;
+  await onUpdate(msg(A, '/yangilik')); // mijoz — hech narsa
+  assert.ok(!calls.some((c) => c.method === 'sendPhoto'));
+  await onUpdate(msg(ADMIN, '/yangilik'));
+  assert.equal(calls.filter((c) => c.method === 'sendPhoto').length, 1); // faqat adminga namuna
+  assert.match(JSON.stringify(lastTo(ADMIN.id).reply_markup), /Hammaga \(3\).*m:nw/);
+  calls.length = 0;
+  await onUpdate(cb(ADMIN, 'm:nw'));
+  await onUpdate(cb(ADMIN, 'm:nw')); // ikkinchi bosish qayta yubormaydi
+  for (let i = 0; i < 50 && !calls.some((c) => /Yuborildi:/.test(c.body.text || '')); i++) await new Promise((r) => setTimeout(r, 20));
+  const sent = calls.filter((c) => c.method === 'sendPhoto');
+  assert.deepEqual(sent.map((c) => Number(c.body.chat_id)).sort(), [A.id, B.id, C.id]);
+  for (const c of sent) {
+    assert.equal(c.body.photo, 'PH-1');
+    assert.ok(c.body.caption.length < 1024);
+    assert.match(JSON.stringify(c.body.reply_markup), /new:chimildiq.*new:saroy.*demos/);
+  }
 });
 
 test('Admin yuborilgan eslatma matnini ko‘radi; mijoz musiqani eshitib tanlaydi', async () => {

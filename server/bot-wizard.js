@@ -28,6 +28,7 @@ export const DESIGNS = [
   ['volume2', '🕊 Klassik (oq-oltin konvert)', 'demo'],
   ['suzani', '🪡 Suzani', 'demo-suzani'],
   ['chimildiq', '🎀 Chimildiq (atlas parda)', 'demo-chimildiq'],
+  ['saroy', '👑 Saroy (zarhal zal)', 'demo-saroy'],
   ['bulut', '✈️ Bulutlar ustida', 'demo-bulut'],
   ['kitob', '📖 3D sehrli kitob', 'demo-kitob'],
   ['yz', '🎬 Kino uslubida', 'demo-yz'],

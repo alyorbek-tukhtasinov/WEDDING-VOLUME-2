@@ -1049,7 +1049,7 @@ async function adminStats(msg) {
       `📝 Qoralama: ${by(STATUS.draft).length}\n⚠️ Rad etilgan: ${by(STATUS.rejected).length}\n` +
       `🎬 Video: ${all.filter((s) => s.meta.video?.status === 'done').length} tayyor, ${vWork} navbatda, ${vReceipts.length} chek tekshiruvda\n\n` +
       sourceStats(all) +
-      `📊 /voronka — mijozlar qayergacha yetib, qayerda to‘xtayapti\n🎁 /aksiya — to‘lamaganlarga vaqtinchalik chegirma\n👥 /mijozlar — mijozlar ro‘yxati, eslatma, chegirma, shaxsiy xabar\n📣 /xabar — ommaviy xabar\n\n` +
+      `📊 /voronka — mijozlar qayergacha yetib, qayerda to‘xtayapti\n🎁 /aksiya — to‘lamaganlarga vaqtinchalik chegirma\n👥 /mijozlar — mijozlar ro‘yxati, eslatma, chegirma, shaxsiy xabar\n📣 /xabar — ommaviy xabar\n✨ /yangilik — yangi dizaynlar haqida tayyor xabar\n\n` +
       `Barcha imkoniyatlar — boshqaruv panelida: https://boshqaruv.${siteDomain()}`,
     receipts.length || vReceipts.length
       ? {

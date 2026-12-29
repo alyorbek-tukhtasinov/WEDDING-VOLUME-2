@@ -68,7 +68,7 @@ test('Namunalar: bo‘lim → rasm va havola; ikkinchi safar qayta yuklanmaydi',
   await onUpdate(press(1, 'demos:toy')); // ikki marta bosish — bitta ro'yxat
   const end = await finished(from);
   const cards = calls.slice(from).filter((c) => c.method === 'sendPhoto');
-  assert.equal(cards.length, 10);
+  assert.equal(cards.length, 11);
   assert.ok(cards.every((c) => c.upload));
   const osmon = cards.find((c) => /osmoni/.test(c.body.caption));
   assert.match(osmon.body.caption, /demo-osmon\.documen\.uz/);
@@ -79,7 +79,7 @@ test('Namunalar: bo‘lim → rasm va havola; ikkinchi safar qayta yuklanmaydi',
   await onUpdate(press(2, 'demos:toy'));
   await finished(from);
   const again = calls.slice(from).filter((c) => c.method === 'sendPhoto');
-  assert.equal(again.length, 10);
+  assert.equal(again.length, 11);
   assert.ok(again.every((c) => !c.upload && /^F\d+$/.test(c.body.photo)), 'file_id bilan ketadi');
 });
 
@@ -88,7 +88,7 @@ test('Namunalar: yaroqsiz file_id — qayta yuklanadi; Yangi yil faqat ochiq bo�
   reject = (c) => (c.method === 'sendPhoto' && !c.upload ? { error_code: 400, description: 'wrong file identifier' } : null);
   let from = calls.length;
   await sendDemos(3, 3, 'toy');
-  assert.equal(calls.slice(from).filter((c) => c.upload).length, 10);
+  assert.equal(calls.slice(from).filter((c) => c.upload).length, 11);
   reject = null;
 
   from = calls.length;
