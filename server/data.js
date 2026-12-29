@@ -203,6 +203,8 @@ export function promoOf(s, graceMs = 0) {
   return sale && sale.amount > (own?.amount || 0) ? sale : own;
 }
 export const promoAmount = (s) => promoOf(s)?.amount || 0;
+/** Kanalga obuna chegirmasi — umumiy aksiya narxiga qo'shilmaydi (aksiya tugagach yana amal qiladi) */
+export const channelDiscount = (s) => (promoOf(s)?.sale ? 0 : s?.meta?.discount?.amount || 0);
 /**
  * Chek yuborilganda / tasdiqlanganda meta.promo ga yoziladigan qiymat: umumiy aksiya tugagach ham summa o'zgarmasin.
  * Aksiya vaqtida to'lov sahifasini ochgan mijozning cheki yarim tundan keyin 1 soatgacha kechiksa ham hisoblanadi.
@@ -211,7 +213,7 @@ export function sealedPromo(s) {
   const sale = readSale(3600e3);
   const opened = sale && Date.parse(s.meta.awaitingAt || '') <= Date.parse(sale.until);
   const p = promoOf(s, opened ? 3600e3 : 0);
-  return p?.sale ? { amount: p.amount, until: p.until, by: 'umumiy aksiya', locked: true } : s.meta.promo;
+  return p?.sale ? { ...p, by: 'umumiy aksiya', locked: true } : s.meta.promo;
 }
 export const leadSource = (userId) => readLeads()[String(userId)]?.src || '';
 

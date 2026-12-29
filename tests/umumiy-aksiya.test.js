@@ -24,7 +24,7 @@ before(async () => {
       if (String(body.chat_id) === String(BLOCKED) && method === 'sendMessage') {
         return res.end(JSON.stringify({ ok: false, error_code: 403, description: 'Forbidden: bot was blocked by the user' }));
       }
-      if (method === 'getChatMember') return res.end(JSON.stringify({ ok: true, result: { status: 'left' } }));
+      if (method === 'getChatMember') return res.end(JSON.stringify({ ok: true, result: { status: 'member' } }));
       res.end(JSON.stringify({ ok: true, result: method === 'getMe' ? { username: 'taklifimuz_bot' } : { message_id: calls.length } }));
     });
   });
@@ -37,7 +37,7 @@ before(async () => {
     ADMIN_TG_IDS: String(ADMIN.id),
     SITE_DOMAIN: 'documen.uz',
     REQUIRE_SUB: '0',
-    CHANNEL_DISCOUNT: '0',
+    CHANNEL_DISCOUNT: '5000',
     AUTOPAY: '0',
     BROADCAST_DELAY_MS: '0',
     PRICE: '70000',
@@ -79,7 +79,7 @@ test('/aksiya 50%: tasdiqdan keyin narx yarmi, xabar ketadi, muddati tugagach as
   const cfg = { ...base, couple: { ...base.couple, groom: 'Aziz', bride: 'Lola' }, venue: { ...base.venue, name: 'Bahor', address: 'Toshkent' }, event: { ...base.event, date: '2099-05-20' } };
   const site = (slug, id, status, extra = {}, c = cfg) => writeSite(slug, { config: c, meta: { owner: { id, name: 'Mijoz' }, status, price: 70000, createdAt: ago(30), ...extra } });
   site('draft', 501, STATUS.draft);
-  site('late', 502, STATUS.draft);
+  site('late', 502, STATUS.draft, { discount: { amount: 5000, reason: 'kanal' } });
   site('paid', 503, STATUS.paid);
   site('in-check', 504, STATUS.receipt); // 70 000 to'lab, chek yuborgan — narxi o'zgarmaydi
   site('bday', 505, STATUS.draft, {}, { ...cfg, person: { name: 'Ali' } });
@@ -114,7 +114,9 @@ test('/aksiya 50%: tasdiqdan keyin narx yarmi, xabar ketadi, muddati tugagach as
   assert.match(lastTo(501).text, /Aksiya −50%: <b>35 000 so‘m/);
   for (const [id, slug] of [[501, 'draft'], [502, 'late'], [505, 'bday']]) await onUpdate(cb({ id, first_name: 'X' }, `pay:${slug}`));
   assert.match(lastTo(501).text, /Summa: <b>35 000 so‘m/);
-  assert.match(lastTo(505).text, /Summa: <b>70 000 so‘m/);
+  assert.doesNotMatch(lastTo(501).text, /obuna/, '5 000 lik kanal chegirmasi aksiyaga qo‘shilmaydi');
+  assert.match(lastTo(505).text, /Summa: <b>65 000 so‘m/); // tug'ilgan kun: aksiya yo'q, kanal chegirmasi bor
+  assert.match(lastTo(502).text, /Summa: <b>35 000 so‘m/);
   await onUpdate(photo({ id: 501, first_name: 'X' }));
 
   // Aksiya tugadi: chek yuborganniki saqlanadi, qolganlari — to'liq narx
@@ -122,11 +124,12 @@ test('/aksiya 50%: tasdiqdan keyin narx yarmi, xabar ketadi, muddati tugagach as
   writeSale({ percent: 50, until });
   assert.equal(promoAmount(readSite('draft')), 35000);
   assert.equal(promoAmount(readSite('late')), 0);
+  assert.deepEqual(['draft', 'late'].map((x) => D.channelDiscount(readSite(x))), [0, 5000], 'aksiyadan keyin kanal chegirmasi qaytadi');
   assert.equal(promoAmount(readSite('own')), 10000, 'shaxsiy chegirma qaytadi');
   await onUpdate(cb(ADMIN, 'ok:draft'));
   assert.equal(readSite('draft').meta.paidAmount, 35000);
   await onUpdate(cb({ id: 502, first_name: 'X' }, 'pay:late'));
-  assert.match(lastTo(502).text, /Summa: <b>70 000 so‘m/);
+  assert.match(lastTo(502).text, /Summa: <b>65 000 so‘m/);
 
   // To'lov sahifasini aksiya vaqtida ochib, chekni 10 daqiqa kechikib yuborgan — chegirma hisoblanadi; keyin ochgan — yo'q
   writeSale({ percent: 50, until: new Date(Date.now() - 600e3).toISOString() });

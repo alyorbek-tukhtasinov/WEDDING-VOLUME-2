@@ -840,7 +840,7 @@ export async function showSummary(chatId, user, slug, title = '') {
     const promo = promoOf(s);
     if (promo?.sale) lines.push(`🔥 Aksiya −${promo.percent}%: <b>${fmtSum((s.meta.price || PRICE()) - promo.amount)}</b> — ${fmtWhen(Date.parse(promo.until))} gacha`);
     else if (promo) lines.push(`🔥 Sizga maxsus chegirma: <b>−${fmtSum(promo.amount)}</b>${promo.locked ? '' : ' (24 soat)'}`);
-    if (disc) lines.push(`🎁 Kanalimizga obuna bo‘lsangiz — <b>${fmtSum((s.meta.price || PRICE()) - (promo?.amount || 0) - disc)}</b>`);
+    if (disc && !promo?.sale) lines.push(`🎁 Kanalimizga obuna bo‘lsangiz — <b>${fmtSum((s.meta.price || PRICE()) - (promo?.amount || 0) - disc)}</b>`);
   }
   const view = previewButton(paid ? '🌐 Saytni ochish' : '👀 Ko‘rib chiqish', slug, { paid });
   const rows = [];
