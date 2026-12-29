@@ -24,8 +24,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
-import { DATA_DIR, ROOT } from './data.js';
-import { tg, adminIds, PRICE, VIDEO_PRICE, fmtSum, siteDomain } from './telegram.js';
+import { DATA_DIR, ROOT, readSale, percentOff } from './data.js';
+import { tg, adminIds, PRICE, VIDEO_PRICE, fmtSum, fmtWhen, siteDomain } from './telegram.js';
 import { TEMPLATES, isBirthday } from '../src/lib/templates.js';
 
 const env = (k, d = '') => (process.env[k] || d).trim();
@@ -222,7 +222,24 @@ const TOOLS = [
   },
 ];
 
-function knowledge() {
+const DEPOSIT = 30000; // buyurtmada oldindan to'lanadigan summa (instagram-knowledge.md dagi bilan bir xil)
+
+/** Umumiy aksiya (/aksiya 50% 03.01) vaqtida narxlar; aksiya yo'q bo'lsa — odatdagi narx */
+function saleTexts(sale) {
+  const full = PRICE();
+  if (!sale) return { aksiya: '', qolgan: fmtSum(full - DEPOSIT) };
+  const now = full - percentOff(full, sale.percent);
+  return {
+    aksiya:
+      `- AKSIYA HOZIR AMALDA (−${sale.percent}%, ${fmtWhen(Date.parse(sale.until))} gacha, Toshkent vaqti): to‘y va nikoh marosimlari taklifnomasi ` +
+      `${fmtSum(now)}, odatdagi narxi ${fmtSum(full)}. Istalgan shablon. To‘y uchun narx so‘ralsa, shu aksiya narxi va muddatini ayting. ` +
+      `Suhbatda (masalan, reklamaning avtomatik javobida) ${fmtSum(full)} yozilgan bo‘lsa, hozir aksiya bilan ${fmtSum(now)} ekanini bir marta ayting. ` +
+      'Tug‘ilgan kun taklifnomasi va videoga bu aksiya tegishli emas. Boshqa chegirma qo‘shilmaydi.',
+    qolgan: `${fmtSum(Math.max(0, now - DEPOSIT))} (aksiya narxida; tug‘ilgan kun taklifnomasida ${fmtSum(full - DEPOSIT)})`,
+  };
+}
+
+export function knowledge(sale = readSale()) {
   let md = '';
   try {
     md = fs.readFileSync(path.join(ROOT, 'server', 'instagram-knowledge.md'), 'utf8');
@@ -244,8 +261,11 @@ function knowledge() {
     if (!built.includes(slug) || !domain) return null;
     return `- ${t.title}${isBirthday(t.id) ? ' (tug‘ilgan kun)' : ''}: ${t.description} — https://${slug}.${domain}`;
   }).filter(Boolean);
+  const { aksiya, qolgan } = saleTexts(sale);
   return md
     .replace('{{PRICE}}', fmtSum(PRICE()))
+    .replace('{{AKSIYA}}\n', aksiya && `${aksiya}\n`)
+    .replace('{{QOLGAN}}', qolgan)
     .replace('{{VIDEO_PRICE}}', fmtSum(VIDEO_PRICE()))
     .replace('{{DEMOS}}', demos.join('\n') || '- (demo havolalar hozircha yo‘q — shablon nomlarini ayting)')
     .replace('{{TELEGRAM_BOT}}', botUsername ? `- Mijoz xohlasa, taklifnomani o‘zi Telegram bot orqali ham yaratishi mumkin: https://t.me/${botUsername}` : '')
@@ -254,9 +274,12 @@ function knowledge() {
 
 let botUsername = '';
 let systemPrompt = '';
-async function system() {
-  if (systemPrompt) return systemPrompt;
-  if (env('BOT_TOKEN')) {
+let promptSale = ''; // prompt qaysi aksiya holatida yozilgan: aksiya boshlansa yoki tugasa, qayta yoziladi
+export async function system() {
+  const sale = readSale();
+  const key = JSON.stringify(sale);
+  if (systemPrompt && promptSale === key) return systemPrompt;
+  if (!botUsername && env('BOT_TOKEN')) {
     try {
       botUsername = (await tg('getMe', {}, { timeoutMs: 8e3 })).username || '';
     } catch {
@@ -279,7 +302,8 @@ Qoidalar:
 - To‘lov rekvizitlarini (karta raqami) o‘zingiz bermang — buni egasi yuboradi.
 - Siz AI ekaningizni yashirmang: to‘g‘ridan-to‘g‘ri so‘rashsa, "men sahifaning yordamchisiman, kerak bo‘lsa egasi o‘zi yozadi" deng.
 
-${knowledge()}`;
+${knowledge(sale)}`;
+  promptSale = key;
   return systemPrompt;
 }
 
