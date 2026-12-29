@@ -96,7 +96,7 @@ function weddingPlugin(client, template) {
           ? `/media/${bdayPhoto}`
           : template === 'yz'
           ? config.photos?.hero ? `/media/${config.photos.hero}` : '/images/yz/wedding1.jpg'
-          : ['osmon', 'suzani', 'kitob', 'bulut', 'volume3', 'volume4', 'volume5', 'tort', 'sevgi', 'yulduz', 'klassik'].includes(template)
+          : ['osmon', 'suzani', 'chimildiq', 'kitob', 'bulut', 'volume3', 'volume4', 'volume5', 'tort', 'sevgi', 'yulduz', 'klassik'].includes(template)
             ? `/images/og-${template}.jpg`
             : '/images/og-default.jpg';
       const themeVars = Object.entries(config.theme || {})

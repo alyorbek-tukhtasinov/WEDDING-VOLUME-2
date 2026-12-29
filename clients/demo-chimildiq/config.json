@@ -1,0 +1,62 @@
+{
+  "template": "chimildiq",
+  "autoScroll": "auto",
+  "couple": {
+    "groom": "Sardor",
+    "bride": "Laylo"
+  },
+  "event": {
+    "date": "2027-05-15",
+    "time": "18:00",
+    "timezone": "+05:00",
+    "durationHours": 5
+  },
+  "hosts": "Karimovlar va Rahimovlar oilasi",
+  "texts": {
+    "heroCaption": "Nikoh to‘yiga taklifnoma",
+    "greeting": "Hurmatli mehmonimiz!",
+    "invitation": "Sizni farzandlarimiz Sardor va Layloning nikoh to‘yiga taklif etamiz. Shu quvonchli kunda yonimizda bo‘lishingizni istaymiz.",
+    "closing": "Tashrifingiz biz uchun katta sharaf!"
+  },
+  "venue": {
+    "name": "“Bahor” to‘yxonasi",
+    "address": "Toshkent shahri, Chilonzor tumani",
+    "googleMaps": "https://www.google.com/maps/search/?api=1&query=41.285000%2C69.204000",
+    "yandexMaps": "https://yandex.uz/maps/?pt=69.204000,41.285000&z=16&l=map"
+  },
+  "program": [
+    {
+      "time": "18:00",
+      "title": "Mehmonlarni kutib olish"
+    },
+    {
+      "time": "18:30",
+      "title": "Kelin-kuyovning kirib kelishi"
+    },
+    {
+      "time": "19:00",
+      "title": "Tantanali ziyofat"
+    },
+    {
+      "time": "21:30",
+      "title": "To‘y tortini kesish"
+    }
+  ],
+  "dressCode": {
+    "text": "Bayramona libos. Atlas ranglaridan biri bo‘lsa, yanada chiroyli.",
+    "colors": [
+      "#c2103c",
+      "#f7ad14",
+      "#0b7a5b",
+      "#1d2b86"
+    ]
+  },
+  "musicTrack": "musiqa-3",
+  "rsvp": {
+    "enabled": true,
+    "deadline": "2027-05-10",
+    "maxGuests": 5,
+    "showWishes": true
+  },
+  "contacts": []
+}

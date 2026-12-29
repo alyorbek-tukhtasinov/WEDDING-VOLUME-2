@@ -33,6 +33,7 @@ export default defineConfig({
         'preview-yz': path.join(root, 'panel', 'preview-yz.html'),
         'preview-osmon': path.join(root, 'panel', 'preview-osmon.html'),
         'preview-suzani': path.join(root, 'panel', 'preview-suzani.html'),
+        'preview-chimildiq': path.join(root, 'panel', 'preview-chimildiq.html'),
         'preview-kitob': path.join(root, 'panel', 'preview-kitob.html'),
         'preview-bulut': path.join(root, 'panel', 'preview-bulut.html'),
         'preview-volume3': path.join(root, 'panel', 'preview-volume3.html'),

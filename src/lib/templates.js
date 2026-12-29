@@ -30,6 +30,12 @@ export const TEMPLATES = [
     features: ['program', 'dressCode', 'contacts', 'rsvp', 'wishes'],
   },
   {
+    id: 'chimildiq',
+    title: 'Chimildiq',
+    description: 'Xonatlas parda: mehmon uni barmog‘i bilan ochadi, ortidan atlas iplaridan to‘qilgan ismlar chiqadi; har bo‘lim atlasning bitta rangida, tilaklar matoga yo‘l bo‘lib qo‘shiladi',
+    features: ['program', 'dressCode', 'contacts', 'rsvp', 'wishes'],
+  },
+  {
     id: 'kitob',
     title: '3D sehrli kitob',
     description: 'Charm muqovali kitob: varaqlar 3D aylanadi, har sahifada pop-up manzara, emoji-stikerlar, mehmonlar tilaklari devori',

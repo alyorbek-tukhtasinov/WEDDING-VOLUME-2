@@ -347,3 +347,31 @@ test('Tug‘ilgan kun: sehrli tort — suratlar chatga yuboriladi, ko‘rinishda
   assert.deepEqual(Object.keys(readSite(s.slug).config.photos), ['hero']);
   assert.ok(!(await import('../server/data.js')).mediaFiles(s.slug).includes(old), 'eski surat o‘chirildi');
 });
+
+test('Chimildiq: botda dizayn tanlanadi, qiz uzatish (kuyov ismisiz) ham yaratiladi', async () => {
+  const { onUpdate } = await import('../server/bot.js');
+  const { sitesOf } = await import('../server/data.js');
+  const { validateConfig } = await import('../src/lib/config.js');
+  const make = async (id, event, groom) => {
+    const U = { id, first_name: 'Mijoz' };
+    const m = (text) => ({ update_id: ++upd, message: { message_id: upd, chat: { id: U.id, type: 'private' }, from: U, text } });
+    await onUpdate(cb('new:chimildiq', U));
+    await onUpdate(cb(`wz:eventType:${event}`, U));
+    await onUpdate(groom ? m(groom) : cb('wz:groom:-', U));
+    await onUpdate(m('dilnoza'));
+    await onUpdate(m('16.11.2027'));
+    await onUpdate(cb('wz:time:1800', U));
+    await onUpdate(m('Bahor to‘yxonasi'));
+    await onUpdate(m('Toshkent, Chilonzor'));
+    return sitesOf(id)[0]?.config;
+  };
+  const toy = await make(701, 'nikoh', 'jasur');
+  assert.equal(toy?.template, 'chimildiq');
+  assert.equal(toy.couple.groom, 'Jasur');
+  assert.deepEqual(validateConfig(toy), []);
+  const qiz = await make(702, 'qiz-uzatish', '');
+  assert.equal(qiz?.template, 'chimildiq');
+  assert.equal(qiz.couple.showGroom, false);
+  assert.deepEqual(validateConfig(qiz), []);
+  if (process.env.DUMP) fs.writeFileSync(process.env.DUMP, JSON.stringify({ toy, qiz }));
+});

@@ -634,7 +634,7 @@ function markResumed(r) {
 /* ------------------------------------------------------------------ */
 /*  Shablon tanlash                                                     */
 /* ------------------------------------------------------------------ */
-const TEMPLATE_IMAGES = { volume2: '/images/hero-arch.webp', yz: '/images/yz/wedding1.jpg', osmon: '/images/og-osmon.jpg', suzani: '/images/og-suzani.jpg', kitob: '/images/og-kitob.jpg', bulut: '/images/og-bulut.jpg', volume3: '/images/og-volume3.jpg', volume4: '/images/og-volume4.jpg', volume5: '/images/og-volume5.jpg', tort: '/images/og-tort.jpg', sevgi: '/images/og-sevgi.jpg', yulduz: '/images/og-yulduz.jpg' };
+const TEMPLATE_IMAGES = { volume2: '/images/hero-arch.webp', yz: '/images/yz/wedding1.jpg', osmon: '/images/og-osmon.jpg', suzani: '/images/og-suzani.jpg', chimildiq: '/images/og-chimildiq.jpg', kitob: '/images/og-kitob.jpg', bulut: '/images/og-bulut.jpg', volume3: '/images/og-volume3.jpg', volume4: '/images/og-volume4.jpg', volume5: '/images/og-volume5.jpg', tort: '/images/og-tort.jpg', sevgi: '/images/og-sevgi.jpg', yulduz: '/images/og-yulduz.jpg' };
 
 function showTemplatePicker() {
   root.innerHTML = html`
@@ -1542,7 +1542,7 @@ function secMusicRsvp() {
 function secRsvp() {
   const c = state.ed.config;
   const on = c.rsvp?.enabled !== false;
-  const wishes = c.template === 'volume2' || !c.template || ['kitob', 'bulut', 'volume3', 'volume4', 'volume5', 'klassik'].includes(c.template);
+  const wishes = c.template === 'volume2' || !c.template || ['chimildiq', 'kitob', 'bulut', 'volume3', 'volume4', 'volume5', 'klassik'].includes(c.template);
   return section(
     'rsvp',
     'Tashrifni tasdiqlash va tilaklar',
@@ -1563,7 +1563,7 @@ function secEffects() {
   if (state.ed.config.template === 'suzani') {
     return section('effects', 'Effektlar', html`<div class="toggle-row">${check('To‘yga qadar sanoq (kashta gardishlari)', 'effects.countdown', true)}</div>`);
   }
-  if (['volume3', 'volume4', 'volume5', 'klassik'].includes(state.ed.config.template)) {
+  if (['chimildiq', 'volume3', 'volume4', 'volume5', 'klassik'].includes(state.ed.config.template)) {
     return section('effects', 'Effektlar', html`<div class="toggle-row">${check('To‘yga qadar sanoq', 'effects.countdown', true)}</div>`);
   }
   if (state.ed.config.template === 'bulut') {
@@ -2179,7 +2179,7 @@ async function openExisting(slug, { copy = false } = {}) {
     if (c.seo) c.seo.ogImage = '';
     if (c.music) {
       c.music = '';
-      c.musicTrack ||= c.template === 'yz' ? 'musiqa-4' : c.template === 'osmon' ? 'musiqa-3' : ['suzani', 'kitob', 'bulut', 'volume3', 'volume4', 'volume5'].includes(c.template) ? 'musiqa-5' : 'musiqa-1';
+      c.musicTrack ||= c.template === 'yz' ? 'musiqa-4' : c.template === 'osmon' ? 'musiqa-3' : ['suzani', 'chimildiq', 'kitob', 'bulut', 'volume3', 'volume4', 'volume5'].includes(c.template) ? 'musiqa-5' : 'musiqa-1';
     }
     delete c.giftCard;
     state.ed = newEditor({ isNew: true, config: c });
@@ -2201,6 +2201,7 @@ function showEditor() {
   const tpl = findTemplate(c.template);
   const osmon = c.template === 'osmon';
   const suzani = c.template === 'suzani';
+  const chimildiq = c.template === 'chimildiq';
   const kitob = c.template === 'kitob';
   const bulut = c.template === 'bulut';
   const volume3 = c.template === 'volume3' || c.template === 'volume4';
@@ -2216,7 +2217,7 @@ function showEditor() {
       ? [secMain(), secTexts(), secVenue(), secProgram(), secDress(), secGiftNote(), secContacts(), secYzPhotos(), secMusicRsvp(), secRsvp(), secEffects(), secSeo()]
       : osmon
       ? [secMain(), secOsmonLangs(), secTexts(), secIslamic(), secIntroVideo(), secVenue(), secSky(), secProgram(), secDress(), secContacts(), secMusicRsvp(), secRsvp(), secSeo()]
-      : suzani || kitob || bulut || volume3
+      : suzani || chimildiq || kitob || bulut || volume3
         ? [secMain(), secTexts(), secVenue(), secProgram(), secDress(), secContacts(), secMusicRsvp(), secRsvp(), secEffects(), secSeo()]
         : [secMain(), secOsmonLangs(), secTexts(), secIntroVideo(), secVenue(), secProgram(), secDress(), secContacts(), secGallery(), secBackground(), secGiftNote(), secMusicRsvp(), secRsvp(), secEffects(), secSeo()];
 
@@ -2243,7 +2244,7 @@ function showEditor() {
           </div>
         </form>
         <aside class="preview" id="preview">
-          <div class="phone"><iframe id="preview-frame" title="Jonli ko‘rinish" src="${bday ? `/preview-${c.template}.html` : yz ? '/preview-yz.html' : osmon ? '/preview-osmon.html' : suzani ? '/preview-suzani.html' : kitob ? '/preview-kitob.html' : bulut ? '/preview-bulut.html' : volume3 ? '/preview-volume3.html' : volume5 ? '/preview-volume5.html' : '/preview-v2.html'}"></iframe></div>
+          <div class="phone"><iframe id="preview-frame" title="Jonli ko‘rinish" src="${bday ? `/preview-${c.template}.html` : yz ? '/preview-yz.html' : osmon ? '/preview-osmon.html' : suzani ? '/preview-suzani.html' : chimildiq ? '/preview-chimildiq.html' : kitob ? '/preview-kitob.html' : bulut ? '/preview-bulut.html' : volume3 ? '/preview-volume3.html' : volume5 ? '/preview-volume5.html' : '/preview-v2.html'}"></iframe></div>
           <p class="preview__note">Jonli ko‘rinish — saqlanmagan o‘zgarishlar ham ko‘rinadi</p>
           <button class="btn btn--small preview-toggle" type="button" data-action="preview-close">Yopish</button>
         </aside>

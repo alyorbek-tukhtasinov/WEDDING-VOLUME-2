@@ -23,6 +23,7 @@ const DESIGNS = {
   osmon: { title: 'To‘y kechasining osmoni', note: 'Haqiqiy yulduzli osmon, ismlar — yulduz turkumi', img: '/images/og-osmon.jpg', demo: 'demo-osmon', preview: 'osmon' },
   volume2: { title: 'Klassik', note: 'Oq-oltin konvert, muhr, gul barglari', img: '/images/hero-arch.webp', demo: 'demo', preview: 'v2' },
   suzani: { title: 'Tirik suzani', note: 'O‘zbek suzanisi o‘zi tikiladi', img: '/images/og-suzani.jpg', demo: 'demo-suzani', preview: 'suzani' },
+  chimildiq: { title: 'Chimildiq', note: 'Atlas parda ochiladi, ismlar ipdan to‘qiladi', img: '/images/og-chimildiq.jpg', demo: 'demo-chimildiq', preview: 'chimildiq' },
   bulut: { title: 'Bulutlar ustida', note: 'Samolyot chiptasi, osmonda ismlar', img: '/images/og-bulut.jpg', demo: 'demo-bulut', preview: 'bulut' },
   kitob: { title: '3D sehrli kitob', note: 'Varaqlanadigan kitob, pop-up sahifalar', img: '/images/og-kitob.jpg', demo: 'demo-kitob', preview: 'kitob' },
   yz: { title: 'Kino uslubida', note: 'Qora-tilla, katta suratlar', img: '/images/yz/wedding1.jpg', demo: 'demo-yz', preview: 'yz' },
