@@ -85,20 +85,45 @@ function parseName(t) {
   if (s.length < 2 || s.length > 40 || /[0-9@#/\\<>{}[\]]/.test(s)) return null;
   return s.split(' ').map(cap).join(' ');
 }
-export function parseDate(t) {
-  const s = String(t || '').trim();
-  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
-  let y, mo, d;
-  if (m) [, y, mo, d] = m.map(Number);
-  else {
-    m = /^(\d{1,2})[./\-\s](\d{1,2})[./\-\s](\d{2}|\d{4})$/.exec(s);
-    if (!m) return null;
-    [, d, mo, y] = m.map(Number);
-    if (y < 100) y += 2000;
+// Oy nomlari: o'zbekcha (lotin/kirill) va ruscha, qo'shimchasi bilan ham ("15-yanvarda", "15 января")
+const MONTH_RE = [/^(yan|янв)/, /^(fev|фев)/, /^(mart|март)/, /^(apr|апр)/, /^(may|май|мая)/, /^(iyun|июн)/, /^(iyul|июл)/, /^(avg|авг)/, /^(sen|сен)/, /^(okt|окт)/, /^(noy|ноя)/, /^(dek|дек)/];
+const DATE_FILLER = /^(yil|yili|kun|kuni|y|йил|йили|кун|куни|й|г|год|года)$/;
+/** Erkin yozilgan sana → { d, mo, y? } ("15.01.2027", "15,01", "15-yanvar 2027 yil", "2027-01-15", "15012027") yoki null */
+function splitDate(t) {
+  const s = String(t || '').trim().toLowerCase().replace(/^(\d{2})(\d{2})(\d{4})$/, '$1.$2.$3');
+  const words = (s.match(/\p{L}+/gu) || []).filter((x) => !DATE_FILLER.test(x));
+  const nums = (s.match(/\d+/g) || []).map(Number);
+  if (words.length > 1 || /[^\p{L}\d\s.,/\\\-–—_‘’'`]/u.test(s)) return null;
+  let d, mo, y;
+  if (words.length) {
+    mo = MONTH_RE.findIndex((re) => re.test(words[0])) + 1;
+    if (!mo || nums.length < 1 || nums.length > 2) return null;
+    [d, y] = nums[0] > 31 ? [nums[1], nums[0]] : nums;
+  } else if (nums.length === 3) [d, mo, y] = nums[0] > 31 ? [nums[2], nums[1], nums[0]] : nums;
+  else if (nums.length === 2) [d, mo] = nums;
+  else return null;
+  // "15-16 yanvar" — ikki kun yozilgan: taxmin qilinmaydi
+  if (words.length && y !== undefined && y < 100 && !/\d\D*\p{L}\D*\d/u.test(s)) return null;
+  if (y !== undefined && y < 100) y += 2000;
+  return { d, mo, y };
+}
+const isoOf = (y, mo, d) => `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+const maxYear = () => new Date().getFullYear() + 3;
+/** Shu kun va oyning eng yaqin kelgusi sanasi */
+function upcoming(mo, d) {
+  for (let y = Number(todayIso().slice(0, 4)); y <= maxYear(); y++) {
+    const iso = isoOf(y, mo, d);
+    if (isValidDate(iso) && iso >= todayIso()) return iso;
   }
-  const iso = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  if (!isValidDate(iso) || iso < todayIso() || y > new Date().getFullYear() + 3) return null;
-  return iso;
+  return null;
+}
+/** Marosim sanasi: yil yozilmasa — eng yaqin kelgusi sana */
+export function parseDate(t) {
+  const p = splitDate(t);
+  if (!p) return null;
+  if (p.y === undefined) return upcoming(p.mo, p.d);
+  const iso = isoOf(p.y, p.mo, p.d);
+  return isValidDate(iso) && iso >= todayIso() && p.y <= maxYear() ? iso : null;
 }
 export function parseTime(t) {
   const m = /^(\d{1,2})(?:[:.\s](\d{2}))?$/.exec(String(t || '').trim());
@@ -113,8 +138,36 @@ const prettyDate = (iso) => {
   return y ? `${d}-${MONTHS[m - 1]} ${y}` : '—';
 };
 
+/* Sana tugmalari: 12 oy → shu oyning kunlari (bitta xabarning o'zida almashadi) */
+const dateExample = () => {
+  const [, m, d] = new Date(Date.now() + 45 * 86400e3).toISOString().slice(0, 10).split('-').map(Number);
+  return `${d}-${MONTHS[m - 1]}`;
+};
+function monthRows() {
+  const [y, m] = todayIso().split('-').map(Number);
+  const items = Array.from({ length: 12 }, (_, i) => {
+    const yy = y + Math.floor((m - 1 + i) / 12);
+    const mm = ((m - 1 + i) % 12) + 1;
+    return { text: `${cap(MONTHS[mm - 1])} ${yy}`, callback_data: `wz:date:m:${isoOf(yy, mm, 1).slice(0, 7)}` };
+  });
+  return [0, 3, 6, 9].map((i) => items.slice(i, i + 3));
+}
+function dayRows(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  const blank = { text: ' ', callback_data: 'wz:date:x' };
+  const cells = Array((new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7).fill(blank); // hafta dushanbadan
+  for (let d = 1; isValidDate(isoOf(y, m, d)); d++) {
+    const iso = isoOf(y, m, d);
+    cells.push(iso < todayIso() ? blank : { text: String(d), callback_data: `wz:date:${iso}` });
+  }
+  while (cells.length % 7) cells.push(blank);
+  const rows = [['Du', 'Se', 'Cho', 'Pa', 'Ju', 'Sha', 'Ya'].map((text) => ({ ...blank, text }))];
+  for (let i = 0; i < cells.length; i += 7) if (cells.slice(i, i + 7).some((c) => c !== blank)) rows.push(cells.slice(i, i + 7));
+  return [[{ ...blank, text: `📅 ${cap(MONTHS[m - 1])} ${y}` }], ...rows, [{ text: '⬅️ Boshqa oy', callback_data: 'wz:date:m' }]];
+}
+
 /* ------------------------------------ Savollar ------------------------------------ */
-// Har qadam: so'rash (ask) va javobni qabul qilish (text — matn, cb — tugma). Qaytaradi: true (keyingi qadam) yoki xato matni.
+// Har qadam: so'rash (ask) va javobni qabul qilish (text — matn, cb — tugma). Qaytaradi: true (keyingi qadam) yoki xato matni ([matn, tugmalar] ham bo'ladi).
 const SKIP = '⏭ O‘tkazib yuborish';
 const STEPS = {
   template: {
@@ -152,11 +205,26 @@ const STEPS = {
   },
   date: {
     ask: (w) => [
-      `📅 <b>${w.data.kind === 'bday' ? (isParty(w) ? 'Bazm sanasi' : 'Tug‘ilgan kun sanasi (yaqinlashayotgan)') : 'Sana'}</b>\n\nKun.oy.yil ko‘rinishida yozing, masalan: <code>16.11.2026</code>`,
+      `📅 <b>${w.data.kind === 'bday' ? (isParty(w) ? 'Bazm sanasi' : 'Tug‘ilgan kun sanasi (yaqinlashayotgan)') : 'Marosim sanasi'}</b>\n\nOyni tanlang, keyin kunni bosing 👇\nYoki yozib yuboring, masalan: <i>${dateExample()}</i>`,
+      kb(monthRows()),
     ],
     text: (w, t) => {
       const d = parseDate(t);
-      if (!d) return 'Sana tushunarsiz yoki o‘tib ketgan. Masalan: <code>16.11.2026</code>';
+      if (d) {
+        w.data.date = d;
+        return true;
+      }
+      const p = splitDate(t);
+      const past = p?.y && isoOf(p.y, p.mo, p.d);
+      if (past && isValidDate(past) && past < todayIso()) {
+        const next = upcoming(p.mo, p.d);
+        return [`${prettyDate(past)} o‘tib ketgan sana. Kelgusi sanani tanlang yoki yozing:`, kb([...(next ? [[{ text: `✅ ${prettyDate(next)}`, callback_data: `wz:date:${next}` }]] : []), ...monthRows()])];
+      }
+      return [`Sana tushunarsiz. Oyni tugmadan tanlang yoki shunday yozing: <i>${dateExample()}</i>`, kb(monthRows())];
+    },
+    cb: (w, v) => {
+      const d = parseDate(v);
+      if (!d) return ['Bu sana o‘tib ketgan. Boshqasini tanlang:', kb(monthRows())];
       w.data.date = d;
       return true;
     },
@@ -352,10 +420,10 @@ Object.assign(STEPS, {
   birthDate: {
     ask: () => ['🎈 <b>Tug‘ilgan sanasi</b> (yoshini ko‘rsatish uchun)\n\nMasalan: <code>14.11.1996</code>', kb([[{ text: SKIP, callback_data: 'wz:birthDate:-' }]])],
     text: (w, t) => {
-      const s = String(t || '').trim();
-      const m = /^(\d{1,2})[./\-\s](\d{1,2})[./\-\s](\d{4})$/.exec(s);
-      const iso = m && `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-      if (!iso || !isValidDate(iso) || iso >= todayIso() || Number(m[3]) < 1900) return 'Sana tushunarsiz. Masalan: <code>14.11.1996</code> (yoki o‘tkazib yuboring)';
+      const p = splitDate(t);
+      const y = p?.y > maxYear() && /(^|\D)\d{2}\D*$/.test(t) ? p.y - 100 : p?.y; // "14.11.96" → 1996
+      const iso = y && isoOf(y, p.mo, p.d);
+      if (!iso || !isValidDate(iso) || iso >= todayIso() || y < 1900) return 'Sana tushunarsiz. Yili bilan yozing, masalan: <code>14.11.1996</code> (yoki o‘tkazib yuboring)';
       w.data.birthDate = iso;
       return true;
     },
@@ -724,7 +792,7 @@ async function advance(chatId, user, w, res) {
   }
   if (res !== true) {
     if (!w.edit) track(user.id, 'wz_err', { s: w.step });
-    return send(chatId, res);
+    return send(chatId, ...[res].flat());
   }
   // Bitta maydonni o'zgartirish — darhol saqlanadi
   let next;
@@ -977,6 +1045,11 @@ export async function onWizardCallback(cb) {
   // Savolga tugma bilan javob
   const w = getW(user.id);
   if (!w || w.step !== kind || !STEPS[kind]?.cb) return true;
+  // Sana: oylar ↔ kunlar — shu xabarning tugmalari almashadi, savolda qolinadi
+  if (kind === 'date' && (a === 'm' || a === 'x')) {
+    if (a === 'm' && cb.message) await tg('editMessageReplyMarkup', { chat_id: chatId, message_id: cb.message.message_id, reply_markup: { inline_keyboard: /^\d{4}-(0[1-9]|1[0-2])$/.test(b || '') ? dayRows(b) : monthRows() } }).catch(() => {});
+    return true;
+  }
   // Tanlangan tugmalar yana bosilmasin — tugmalar olib tashlanadi
   if (cb.message) tg('editMessageReplyMarkup', { chat_id: chatId, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
   await advance(chatId, user, w, STEPS[kind].cb(w, a || ''));

@@ -202,9 +202,63 @@ test('Sana va vaqtni tushunish', async () => {
   assert.equal(parseDate('2028-06-05'), '2028-06-05');
   assert.equal(parseDate('01.01.2020'), null);
   assert.equal(parseDate('31.02.2028'), null);
+  // Odamlar yozadigan ko'rinishlar
+  for (const v of ['5-iyun 2028', '5 iyun 2028 yil', '2028 yil 5-iyun', '5 июня 2028', '5-ИЮН 2028 йил', '05,06,2028', '5 6 2028', '05.06.2028 yil', '05062028', '5 . 6 . 2028', '5-iyunda 28'])
+    assert.equal(parseDate(v), '2028-06-05', v);
+  for (const v of ['salom', '15', '15-16 iyun', '15 maktab', '5.6.2028 18:00', '32.01', '01.2028', 'iyun', '', '5.6.2090']) assert.equal(parseDate(v), null, v);
+  // Yilsiz — eng yaqin kelgusi sana
+  const iso = (days) => new Date(Date.now() + days * 86400e3).toISOString().slice(0, 10);
+  for (const days of [0, 20, 200]) {
+    const [, m, d] = iso(days).split('-');
+    assert.equal(parseDate(`${d}.${m}`), iso(days));
+  }
   assert.equal(parseTime('18'), '18:00');
   assert.equal(parseTime('17.30'), '17:30');
   assert.equal(parseTime('25:00'), null);
+});
+
+test('Sana savoli: oy → kun tugmalari, xatoda ham tugmalar va kelgusi yil taklifi', async () => {
+  const { onUpdate } = await import('../server/bot.js');
+  const { wizardStates } = await import('../server/bot-wizard.js');
+  const U = { id: 640, first_name: 'Nodir' };
+  const m = (text) => ({ update_id: ++upd, message: { message_id: upd, chat: { id: U.id, type: 'private' }, from: U, text } });
+  const state = () => wizardStates()[String(U.id)];
+  const flat = (x) => x.reply_markup.inline_keyboard.flat();
+  await onUpdate(cb('new:volume2', U));
+  await onUpdate(cb('wz:eventType:nikoh', U));
+  await onUpdate(m('Jasur'));
+  await onUpdate(m('Madina'));
+  assert.equal(state().step, 'date');
+  const months = flat(last());
+  assert.equal(months.length, 12);
+  // Oy → kunlar (shu xabarda), savolda qolinadi
+  await onUpdate(cb(months[2].callback_data, U));
+  const grid = last('editMessageReplyMarkup').reply_markup.inline_keyboard;
+  assert.ok(grid.slice(1, -1).every((r) => r.length === 7), 'hafta — 7 ustun');
+  const ym = months[2].callback_data.split(':')[3];
+  const days = grid.flat().filter((b) => b.callback_data.startsWith(`wz:date:${ym}`));
+  assert.equal(days.length, new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5), 0)).getUTCDate());
+  const col = grid.find((r) => r.some((b) => b.text === '1')).findIndex((b) => b.text === '1');
+  assert.equal(col, (new Date(`${ym}-01T00:00:00Z`).getUTCDay() + 6) % 7);
+  await onUpdate(cb('wz:date:x', U));
+  await onUpdate(cb('wz:date:m', U));
+  assert.equal(flat(last('editMessageReplyMarkup')).length, 12, 'oylarga qaytdi');
+  assert.equal(state().step, 'date');
+  // Joriy oyda o'tgan kunlar bosilmaydi
+  await onUpdate(cb(months[0].callback_data, U));
+  const today = new Date().toISOString().slice(0, 10);
+  assert.ok(flat(last('editMessageReplyMarkup')).every((b) => !/^wz:date:\d/.test(b.callback_data) || b.callback_data.slice(8) >= today));
+  // Tushunarsiz va o'tgan sana
+  await onUpdate(m('bilmayman'));
+  assert.match(last().text, /tushunarsiz/);
+  assert.equal(flat(last()).length, 12);
+  await onUpdate(m('16.11.2020'));
+  assert.match(last().text, /o‘tib ketgan/);
+  const next = flat(last())[0];
+  assert.match(next.text, /16-noyabr/);
+  await onUpdate(cb(next.callback_data, U));
+  assert.equal(state().data.date, next.callback_data.slice(8));
+  assert.equal(state().step, 'time');
 });
 
 test('Tug‘ilgan kun: klassik bazm (ism, yosh, joy, vaqt — dastur shu vaqtga)', async () => {
