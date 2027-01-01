@@ -24,6 +24,7 @@ import { NY_IDS, NY_LIMITS, RELATION_IDS, cleanText, charCount, parseRecipientNa
 import { findNyTrack, nyTrackPath, NY_AUDIO } from './ny-music.js';
 import { readSite, writeSite, sitesOf, removeSite, enqueue, STATUS, mediaFiles, isSlug, leadSource, readSale, percentOff } from './data.js';
 import { takenSlugs } from './panel.js';
+import { firstFree } from './address.js';
 import { findSlot, getField, setField, usedMedia } from '../src/lib/photo-slots.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -180,15 +181,15 @@ export const toSlug = (...parts) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 50);
 
+const numbered = (base) => Array.from({ length: 198 }, (_, i) => `${base}-${i + 2}`);
+
 async function newSlug(c) {
   const taken = await takenSlugs();
   const base =
     (c.couple.showGroom === false ? toSlug(c.couple.bride, 'qiz-uzatish') : toSlug(c.couple.groom, c.couple.bride)) || 'taklifnoma';
   const ev = { 'nikoh-kunduzgi': 'nikoh', 'qiz-uzatish': 'qiz-uzatish', 'nahorgi-osh': 'osh', fotiha: 'fotiha', 'kelin-salom': 'kelin-salom' }[c.eventType] || 'nikoh';
   const cands = [base, `${base}-${ev}`, `${base}-${c.event.date.slice(0, 4)}`].map((x) => toSlug(x));
-  for (const s of cands) if (s && !taken[s]) return s;
-  for (let n = 2; n < 200; n++) if (!taken[`${base}-${n}`]) return `${base}-${n}`;
-  return `${base}-${Date.now().toString(36)}`;
+  return (await firstFree([...cands, ...numbered(base)], taken)) || `${base}-${Date.now().toString(36)}`;
 }
 
 /* ------------------------------- Javoblar ------------------------------- */
@@ -293,7 +294,7 @@ export async function saveBirthday(user, { slug, input = {} }) {
   if (isNew) {
     const taken = await takenSlugs();
     const base = toSlug(c.person.name, 'tugilgan-kun') || 'tugilgan-kun';
-    slug = !taken[base] ? base : [`${base}-${c.event.date.slice(0, 4)}`, ...Array.from({ length: 200 }, (_, i) => `${base}-${i + 2}`)].find((x) => !taken[x]) || `${base}-${Date.now().toString(36)}`;
+    slug = (await firstFree([base, `${base}-${c.event.date.slice(0, 4)}`, ...numbered(base)], taken)) || `${base}-${Date.now().toString(36)}`;
   }
   const errors = validateConfig(c, mediaFiles(slug));
   if (!isNew && current.meta?.status !== STATUS.draft && errors.length) throw new UserError('incomplete', `Saqlab bo‘lmadi: ${errors[0]}`);

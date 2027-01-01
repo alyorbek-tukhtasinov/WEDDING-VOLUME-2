@@ -28,6 +28,7 @@ import { SLUG_RE } from '../api/_lib/slug.js';
 import { validateConfig, applyOverrides } from '../src/lib/config.js';
 import { listSites as listDataSites, readSite as readDataSite, writeSite as writeDataSite, removeSite as removeDataSite, enqueue, STATUS as BOT_STATUS, siteDir as dataSiteDir, mediaFiles as dataMediaFiles, promoAmount, sealedPromo, channelDiscount } from './data.js';
 import { track } from './funnel.js';
+import { EXTERNAL, pointsElsewhere } from './address.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -336,6 +337,7 @@ export async function takenSlugs() {
     if (SLUG_RE.test(slug) && !taken[slug]) taken[slug] = why;
   };
   for (const s of RESERVED) add(s, 'tizim nomi');
+  for (const s of EXTERNAL) add(s, 'eski demo yoki boshqa loyiha');
   const dir = path.join(WORK(), 'clients');
   for (const s of fs.existsSync(dir) ? fs.readdirSync(dir) : []) add(s, 'mavjud sayt');
   // Repo nusxasi hali yo'q bo'lsa (bot birinchi so'rov) — ishlab turgan versiyadagi mijozlar
@@ -345,7 +347,7 @@ export async function takenSlugs() {
   for (const d of [path.join(WORK(), 'static'), path.join(ROOT, 'static')]) for (const s of fs.existsSync(d) ? fs.readdirSync(d) : []) add(s, 'mavjud sayt (statik)');
   for (const s of listDataSites()) add(s.slug, 'mavjud sayt (bot)');
   try {
-    const out = await git(['log', '--diff-filter=D', '--name-only', '--pretty=format:', '--', 'clients/']);
+    const out = await git(['log', '--no-renames', '--diff-filter=D', '--name-only', '--pretty=format:', '--', 'clients/']);
     for (const line of out.split('\n')) {
       const m = /^clients\/([a-z0-9-]+)\//.exec(line.trim());
       if (m) add(m[1], 'avval o‘chirilgan sayt');
@@ -460,7 +462,7 @@ async function save(body) {
     const exists = fs.existsSync(dir);
     if (isNew && exists) throw new UserError('exists', `"${slug}" nomli mijoz allaqachon bor — boshqa nom tanlang`);
     if (isNew) {
-      const why = (await takenSlugs())[slug];
+      const why = (await takenSlugs())[slug] || ((await pointsElsewhere(slug)) && 'boshqa serverdagi sayt');
       if (why) throw new UserError('exists', `"${slug}" nomi band (${why}) — boshqa nom tanlang`);
     }
     if (!isNew && !exists) throw new UserError('not_found', `"${slug}" topilmadi`);

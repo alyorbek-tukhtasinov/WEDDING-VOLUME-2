@@ -27,6 +27,7 @@ import { storeConfigured, storeReady, getFinance, setFinance, listEntries } from
 import { findEvent } from '../src/lib/events.js';
 import { track, buildFunnel, funnelText, splitText } from './funnel.js';
 import { MONTHS } from '../src/lib/config.js';
+import { isOurPage } from './address.js';
 import { autoPay, acceptNotice, settle, readPayments, notifyBot } from './payments.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -669,8 +670,8 @@ async function waitLive(url, slug) {
   for (let i = 0; i < 48; i++) {
     if (slug) linkLive(slug);
     try {
-      const r = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(8000) });
-      if (r.ok) return true;
+      // Shunchaki "ochildi" yetmaydi: manzilda boshqa (eski demo) sayt turgan bo'lishi mumkin
+      if (await isOurPage(url, path.join(SITES_DIR(), slug, 'index.html'))) return true;
     } catch {
       /* hali tayyor emas */
     }
