@@ -117,16 +117,22 @@ test('Yangi yil tabrigi egasidan fikr so‘ralmaydi', async () => {
   assert.equal(meta('ny').review, undefined);
 });
 
-test('Video mijozga yuborildi → adminga videoning o‘zi; /videolar holatni ko‘rsatadi', async () => {
+test('Video mijozga yuborildi → adminga xabar, video faqat bosilganda; /videolar holatni ko‘rsatadi', async () => {
   site('kino', { status: 'paid', video: { status: 'paid', price: 15000 } });
   data.enqueue({ type: 'video', slug: 'kino', notify: true });
-  await until(() => to(900, 'sendVideo').length);
+  await until(() => /mijozga yuborildi[\s\S]*Dilnoza/.test(to(900).at(-1)?.text));
   assert.equal(to(OWNER, 'sendVideo').length, 1);
-  assert.match(to(900, 'sendVideo')[0].caption, /mijozga yuborildi[\s\S]*Dilnoza/);
+  assert.equal(to(900, 'sendVideo').length, 0, 'video o‘zi kelmaydi');
+  assert.equal(to(900).at(-1).reply_markup.inline_keyboard[0][0].callback_data, 'vsee:kino');
+  await press(OWNER, 'vsee:kino');
+  assert.equal(to(OWNER, 'sendVideo').length, 1, 'faqat admin');
+  await press(900, 'vsee:kino');
   assert.equal(to(900, 'sendVideo')[0].video, 'VID');
+  assert.equal(to(OWNER, 'sendVideo').length, 1);
   assert.ok(meta('kino').video.sentAt);
   await say(900, '/videolar');
   assert.match(to(900).at(-1).text, /Ali &amp; Gul[\s\S]*mijozga yuborilgan ✅/);
+  assert.ok(to(900).at(-1).reply_markup.inline_keyboard.flat().some((b) => b.callback_data === 'vsee:kino'));
   await say(OWNER, '/videolar');
   assert.doesNotMatch(to(OWNER).at(-1).text, /Video zakazlar/);
 });

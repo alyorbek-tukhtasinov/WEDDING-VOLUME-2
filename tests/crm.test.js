@@ -297,3 +297,23 @@ test('Bezakli Telegram ismlari eslatmada oddiy ko‘rinishda', async () => {
   await runFollowups({}, { force: true });
   for (const [id, , re] of cases) assert.match(lastTo(id).text, re);
 });
+
+test('«Eslatmalar yuborildi» xabari 3 soatdan keyin o‘chadi; tarmoq xatosida qayta uriniladi', async () => {
+  const { sweepExpired } = await import('../server/bot-crm.js');
+  const file = path.join(process.env.DATA_DIR, 'expire.json');
+  const list = JSON.parse(fs.readFileSync(file, 'utf8')); // oldingi sinovlarda yuborilganlar
+  assert.ok(list.length && list.every((e) => String(e.chat) === String(ADMIN.id)), 'faqat admin xabarlari');
+  const dels = () => calls.filter((c) => c.method === 'deleteMessage').length;
+  const before = dels();
+  await sweepExpired(Math.min(...list.map((e) => e.at)) - 1);
+  assert.equal(dels(), before, 'muddati kelmagan');
+  const late = Math.max(...list.map((e) => e.at));
+  const api = process.env.TELEGRAM_API;
+  process.env.TELEGRAM_API = 'http://127.0.0.1:1';
+  await sweepExpired(late);
+  process.env.TELEGRAM_API = api;
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).length, list.length);
+  await sweepExpired(late);
+  assert.equal(dels(), before + list.length);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), []);
+});

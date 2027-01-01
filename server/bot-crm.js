@@ -76,6 +76,37 @@ async function tryTg(method, body) {
   }
 }
 
+/* ------------------------------------ Vaqtinchalik xabarlar ------------------------------------ */
+// Adminga "Eslatmalar yuborildi" va undan ochilgan matnlar chatni to'ldirmasin — NOTICE_TTL dan keyin o'chiriladi.
+// Ro'yxat diskda: bot qayta ishga tushsa ham yo'qolmaydi. Telegram faqat 48 soatgacha bo'lgan xabarni o'chirtiradi.
+const NOTICE_TTL = 3 * HOUR;
+const expireFile = () => path.join(DATA_DIR(), 'expire.json');
+function readExpire() {
+  try {
+    return JSON.parse(fs.readFileSync(expireFile(), 'utf8'));
+  } catch {
+    return [];
+  }
+}
+function writeExpire(list) {
+  fs.writeFileSync(`${expireFile()}.tmp`, JSON.stringify(list));
+  fs.renameSync(`${expireFile()}.tmp`, expireFile());
+}
+async function sendTemp(body, now = Date.now()) {
+  const r = await tryTg('sendMessage', body);
+  if (r.ok) writeExpire([...readExpire(), { chat: body.chat_id, id: r.res.message_id, at: now + NOTICE_TTL }]);
+  return r;
+}
+/** Muddati o'tgan xabarlarni o'chirish (bot.js asosiy siklidan) */
+export async function sweepExpired(now = Date.now()) {
+  for (const e of readExpire().filter((x) => x.at <= now)) {
+    const r = await tryTg('deleteMessage', { chat_id: e.chat, message_id: e.id });
+    // Tarmoq xatosi yoki "sekinroq" javobi — keyingi safar; qolgan xatolarda (allaqachon o'chirilgan) qayta urinilmaydi
+    if (!r.ok && (!r.err.code || r.err.retryAfter || r.err.code >= 500)) continue;
+    writeExpire(readExpire().filter((x) => x.id !== e.id || x.chat !== e.chat));
+  }
+}
+
 /* ------------------------------------ Eslatmalar ------------------------------------ */
 function followupMessage(s, stage) {
   const c = s.config;
@@ -254,12 +285,12 @@ export async function runFollowups(st, { now = Date.now(), force = false } = {})
   }
   if (sent.length) {
     for (const id of adminIds()) {
-      await tryTg('sendMessage', {
+      await sendTemp({
         chat_id: id,
-        text: `📨 <b>Eslatmalar yuborildi (${sent.length})</b>\n${sent.join('\n')}\n\nNima yuborilganini ko‘rish uchun bosing 👇`,
+        text: `📨 <b>Eslatmalar yuborildi (${sent.length})</b>\n${sent.join('\n')}\n\nNima yuborilganini ko‘rish uchun bosing 👇\n<i>Bu xabar ${NOTICE_TTL / HOUR} soatdan keyin o‘chadi</i>`,
         parse_mode: 'HTML',
         reply_markup: { inline_keyboard: sentSlugs.slice(0, 20).map((x) => [{ text: `📄 ${D.namesOf(x.config)}`.slice(0, 60), callback_data: `m:t:${x.slug}` }]) },
-      });
+      }, now);
     }
   }
 }
@@ -761,7 +792,7 @@ export async function onCrmCallback(cb) {
     // Eski eslatmalarda matn saqlanmagan — shu bosqich matni qayta tuziladi
     const [text, extra] = f.text ? [f.text, null] : followupMessage(s, f.stage);
     const buttons = f.buttons || extra.reply_markup.inline_keyboard.flat().map((x) => x.text);
-    await tryTg('sendMessage', {
+    await sendTemp({
       chat_id: chatId,
       text: `📄 <b>${esc(s.meta.owner?.name || '')}</b> ga ${f.sentStage || f.stage}-eslatma (${String(f.at).slice(0, 16).replace('T', ' ')} UTC):\n<i>Tugmalari: ${esc(buttons.join(' · '))}</i>\n\n——————\n${text}`,
       parse_mode: 'HTML',

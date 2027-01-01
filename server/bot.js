@@ -21,7 +21,7 @@ import { DEMOS, findDemo, demoUrl, demosMenu, sendDemos } from './demos.js';
 import { startWizard, onWizardCallback, onWizardMessage, cancelWizard, showSummary } from './bot-wizard.js';
 import { validateConfig } from '../src/lib/config.js';
 import { channelMenu, onChannelCallback, maybeAutoDraft, setBotName } from './channel.js';
-import { setupCrm, onCrmCallback, onCrmAdminMessage, runFollowups } from './bot-crm.js';
+import { setupCrm, onCrmCallback, onCrmAdminMessage, runFollowups, sweepExpired } from './bot-crm.js';
 import { requestContext } from '../api/_lib/context.js';
 import { storeConfigured, storeReady, getFinance, setFinance, listEntries } from '../api/_lib/store.js';
 import { findEvent } from '../src/lib/events.js';
@@ -848,7 +848,7 @@ async function processVideos() {
   }
 }
 
-/** Mijoz videosi natijasi adminlarga: yetkazilgan bo'lsa — videoning o'zi bilan, aks holda — ogohlantirish */
+/** Mijoz videosi natijasi adminlarga: matn va «Videoni ko'rish» tugmasi (videoning o'zi faqat bosilganda keladi) */
 async function reportVideo(slug, fileId) {
   const s = readSite(slug);
   if (!s) return;
@@ -858,13 +858,14 @@ async function reportVideo(slug, fileId) {
     await toAdmins(`⚠️ <b>Video tayyor, lekin mijozga yuborilmadi</b>\n\n${who}\n\nMijoz uni «${BTN.mine}» → «🎬 Videoni olish» orqali qayta olishi mumkin.`);
     return;
   }
-  const caption = `✅ <b>Video tayyorlandi va mijozga yuborildi</b>\n\n${who}`;
-  for (const id of adminIds()) {
-    await tg('sendVideo', { chat_id: id, video: fileId, caption, parse_mode: 'HTML', supports_streaming: true }).catch((err) => {
-      log(`! adminga video yuborilmadi (${id}): ${err.message}`);
-      return send(id, caption);
-    });
-  }
+  await toAdmins(`✅ <b>Video tayyorlandi va mijozga yuborildi</b>\n\n${who}`, { reply_markup: { inline_keyboard: [[{ text: '🎬 Videoni ko‘rish', callback_data: `vsee:${slug}` }]] } });
+}
+
+/** Admin mijoz videosini ko'rmoqchi — Telegram'dagi nusxasi (mijozga hech narsa bormaydi) */
+async function showVideo(cb, slug) {
+  const fileId = readSite(slug)?.meta.video?.fileId;
+  await tg('answerCallbackQuery', { callback_query_id: cb.id, ...(fileId ? {} : { text: 'Video topilmadi', show_alert: true }) }).catch(() => {});
+  if (fileId) await sendVideoTo(cb.from.id, slug, { admin: true, fileId });
 }
 
 /** Tayyor videoni yuborish: avval yuborilgan bo'lsa — Telegram'dagi nusxasi (file_id), aks holda fayl */
@@ -1107,7 +1108,9 @@ async function videoReport(chatId) {
     const state = v.status === 'done' ? (v.fileId ? 'tayyor, mijozga yuborilgan ✅' : 'tayyor, lekin mijozga yuborilmagan ⚠️') : VIDEO_TEXT[v.status] || v.status;
     return `<b>${esc(namesOf(config))}</b> · ${esc(owner?.name || '')}\n${state} · ${when(at(v))}`;
   });
-  await send(chatId, `🎬 <b>Video zakazlar</b> (${list.length} ta)\n\n${rows.join('\n\n') || 'Hali zakaz yo‘q.'}`);
+  await send(chatId, `🎬 <b>Video zakazlar</b> (${list.length} ta)\n\n${rows.join('\n\n') || 'Hali zakaz yo‘q.'}`, {
+    reply_markup: { inline_keyboard: list.slice(0, 15).filter((s) => s.meta.video.fileId).map((s) => [{ text: `🎬 ${namesOf(s.config)}`.slice(0, 60), callback_data: `vsee:${s.slug}` }]) },
+  });
 }
 
 /** /voronka [kun] — botga kelganlar qaysi bosqichgacha yetgani va qayerda to'xtagani (server/funnel.js) */
@@ -1159,6 +1162,7 @@ async function onUpdate(u) {
     }
     if ((kind === 'ok' || kind === 'no') && isAdmin(cb.from.id)) return onAdminDecision(cb, kind === 'ok', slug).then(autoApprove);
     if ((kind === 'vok' || kind === 'vno') && isAdmin(cb.from.id)) return onVideoDecision(cb, kind === 'vok', slug).then(autoApprove);
+    if (kind === 'vsee' && isAdmin(cb.from.id)) return showVideo(cb, slug);
     if (kind === 'rv') return onReviewRating(cb, slug, String(cb.data).split(':')[2]);
     if (kind === 'rvskip') {
       await tg('answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {});
@@ -1357,6 +1361,7 @@ async function main() {
       }
       await askReviews(st).catch((e) => log('! otziv:', e.message));
       await runFollowups(st).catch((e) => log('! eslatma:', e.message));
+      await sweepExpired().catch((e) => log('! vaqtinchalik xabar:', e.message));
     } catch (err) {
       if (stop) break;
       log(`! getUpdates: ${err.message}`);
