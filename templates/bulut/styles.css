@@ -748,6 +748,12 @@ body {
   font: 700 calc(var(--fh) * 0.66) / 1 var(--sans);
   color: #ffe08a;
 }
+.board__row.is-uzoq {
+  gap: 6px;
+}
+.is-uzoq .flap {
+  width: clamp(18px, 5.7vw, 32px);
+}
 .flap__h {
   position: absolute;
   left: 0;

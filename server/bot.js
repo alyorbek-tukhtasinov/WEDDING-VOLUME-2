@@ -17,7 +17,7 @@ import { tg, tgUpload, tgDownload, BOT_TOKEN, adminIds, isAdmin, appUrl, siteUrl
 import { isNewYear, NY_TEMPLATES, findNyTemplate } from '../src/lib/newyear.js';
 import { listNyTracks, addNyTrack, removeNyTrack, NY_AUDIO } from './ny-music.js';
 import { DATA_DIR, ensureDirs, listSites, readSite, writeSite, updateMeta, removeSite, takeQueue, sitesOf, STATUS, enqueue, recordLead, readLeads, touchLead, promoAmount, promoOf, ownPromo, sealedPromo, saleLine, channelDiscount } from './data.js';
-import { DEMOS, findDemo, demoUrl, demosMenu, sendDemos } from './demos.js';
+import { DEMOS, findDemo, demoUrl, demosMenu, sendDemos, onGalleryPage } from './demos.js';
 import { startWizard, onWizardCallback, onWizardMessage, cancelWizard, showSummary } from './bot-wizard.js';
 import { validateConfig } from '../src/lib/config.js';
 import { channelMenu, onChannelCallback, maybeAutoDraft, setBotName } from './channel.js';
@@ -1156,9 +1156,12 @@ async function onUpdate(u) {
     if (kind === 'demos') {
       await tg('answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {});
       track(cb.from.id, 'demos');
-      // Rasmlar ketguncha bot boshqa mijozlarga javob berishda davom etsin — kutilmaydi
-      if (slug) return void sendDemos(cb.from.id, cb.from.id, slug, { log });
+      if (slug) return sendDemos(cb.from.id, cb.from.id, slug, { log });
       return demosMenu(cb.from.id, cb.from.id);
+    }
+    if (kind === 'g') {
+      await tg('answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {});
+      return onGalleryPage(cb);
     }
     if ((kind === 'ok' || kind === 'no') && isAdmin(cb.from.id)) return onAdminDecision(cb, kind === 'ok', slug).then(autoApprove);
     if ((kind === 'vok' || kind === 'vno') && isAdmin(cb.from.id)) return onVideoDecision(cb, kind === 'vok', slug).then(autoApprove);

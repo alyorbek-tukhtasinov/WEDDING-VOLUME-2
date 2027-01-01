@@ -6,7 +6,7 @@
     "bride": "Malika"
   },
   "event": {
-    "date": "2026-11-07",
+    "date": "2030-11-09",
     "time": "17:00",
     "timezone": "+05:00",
     "durationHours": 5
@@ -54,7 +54,7 @@
   "musicTrack": "musiqa-5",
   "rsvp": {
     "enabled": true,
-    "deadline": "2026-11-05",
+    "deadline": "2030-11-07",
     "maxGuests": 5,
     "showWishes": true
   },

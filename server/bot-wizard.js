@@ -16,19 +16,20 @@ import { parseMapInput, googleLink, yandexLink } from '../src/lib/maps.js';
 import { MONTHS, validateConfig, isValidDate, ageOf } from '../src/lib/config.js';
 import { todayIso } from '../src/lib/starter.js';
 import { track } from './funnel.js';
+import { sendGallery } from './demos.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 
 // Dizaynlar (bot ko'rsatadigan tartibda) va namunalari
 export const DESIGNS = [
+  ['saroy', '👑 Saroy (zarhal zal)', 'demo-saroy'],
+  ['chimildiq', '🎀 Chimildiq (atlas parda)', 'demo-chimildiq'],
+  ['osmon', '🌌 Yulduzli osmon', 'demo-osmon'],
   ['volume5', '💃 Our Story', 'demo-volume5'],
   ['volume3', '🌿 Yashil bog‘', 'demo-volume3'],
   ['volume4', '🌸 Pushti bog‘', 'demo-volume4'],
-  ['osmon', '🌌 Yulduzli osmon', 'demo-osmon'],
   ['volume2', '🕊 Klassik (oq-oltin konvert)', 'demo'],
   ['suzani', '🪡 Suzani', 'demo-suzani'],
-  ['chimildiq', '🎀 Chimildiq (atlas parda)', 'demo-chimildiq'],
-  ['saroy', '👑 Saroy (zarhal zal)', 'demo-saroy'],
   ['bulut', '✈️ Bulutlar ustida', 'demo-bulut'],
   ['kitob', '📖 3D sehrli kitob', 'demo-kitob'],
   ['yz', '🎬 Kino uslubida', 'demo-yz'],
@@ -740,9 +741,18 @@ function progressOf(w) {
   const tail = ['groom', 'name', 'relation'].includes(w.step) ? `\n\n<i>Yana ${order.length - i - 1} ta qisqa savol — keyin ${w.data.kind === 'ny' ? 'tabrigingizni' : 'taklifnomangizni'} bepul ko‘rasiz 👀</i>` : '';
   return [head, tail];
 }
+// Dizayn savollari: rasmli, varaqlanadigan karta (server/demos.js). Rasm ketmasa — STEPS dagi oddiy ro'yxat.
+const GALLERY = { template: 'toy', btemplate: 'tk', nytemplate: 'yangiyil' };
 async function ask(chatId, w) {
   // Voronka: qaysi savolgacha yetib kelgani (shaxsiy chat — chatId foydalanuvchi ID si bilan bir xil)
   if (!w.edit) track(chatId, 'wz_step', { s: w.step });
+  if (GALLERY[w.step]) {
+    try {
+      return await sendGallery(chatId, chatId, GALLERY[w.step], { mode: 'w', id: w.data.template });
+    } catch (err) {
+      console.log(`! dizayn kartasi (${chatId}): ${err.message}`);
+    }
+  }
   const [text, extra = {}] = STEPS[w.step].ask(w);
   const [head, tail] = progressOf(w);
   await send(chatId, head + text + tail, extra);

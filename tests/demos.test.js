@@ -18,13 +18,13 @@ before(async () => {
       const raw = Buffer.concat(chunks).toString('latin1');
       const upload = /multipart/.test(req.headers['content-type'] || '');
       const field = (n) => Buffer.from(new RegExp(`name="${n}"\\r\\n\\r\\n([\\s\\S]*?)\\r\\n--`).exec(raw)?.[1] || '', 'latin1').toString();
-      const body = upload ? { chat_id: field('chat_id'), caption: field('caption'), reply_markup: JSON.parse(field('reply_markup')) } : raw ? JSON.parse(Buffer.from(raw, 'latin1').toString()) : {};
+      const body = upload ? { chat_id: field('chat_id'), caption: field('caption'), ...(field('media') ? { media: JSON.parse(field('media')) } : {}), reply_markup: JSON.parse(field('reply_markup')) } : raw ? JSON.parse(Buffer.from(raw, 'latin1').toString()) : {};
       const call = { method: req.url.split('/').pop(), upload, body };
       calls.push(call);
       res.setHeader('Content-Type', 'application/json');
       const err = reject?.(call);
       if (err) return res.end(JSON.stringify({ ok: false, ...err }));
-      res.end(JSON.stringify({ ok: true, result: { message_id: calls.length, ...(call.method === 'sendPhoto' ? { photo: [{ file_id: 'kichik' }, { file_id: `F${calls.length}` }] } : {}) } }));
+      res.end(JSON.stringify({ ok: true, result: { message_id: calls.length, ...(/^(sendPhoto|editMessageMedia)$/.test(call.method) ? { photo: [{ file_id: 'kichik' }, { file_id: `F${calls.length}` }] } : {}) } }));
     });
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
@@ -41,58 +41,109 @@ after(() => srv?.close());
 
 const press = (id, data) => ({ update_id: ++upd, callback_query: { id: String(upd), from: { id, first_name: 'A' }, data, message: { message_id: 5, chat: { id } } } });
 const buttons = (c) => c.body.reply_markup.inline_keyboard.flat();
-/** Ro'yxat fonda ketadi — yakuniy xabargacha kutamiz */
-async function finished(from) {
-  for (let i = 0; i < 200; i++) {
-    const end = calls.slice(from).find((c) => c.method === 'sendMessage' && /Yoqqan dizayn/.test(c.body.text));
-    if (end) return end;
-    await new Promise((r) => setTimeout(r, 20));
-  }
-  throw new Error('yakuniy xabar kelmadi');
-}
+const datas = (c) => buttons(c).map((b) => b.callback_data || b.url);
+const since = (from, method) => calls.slice(from).filter((c) => c.method === method);
 
 test('Har namunaning rasmi bor', async () => {
   const { DEMOS, shotFile } = await import('../server/demos.js');
   for (const d of DEMOS) assert.ok(fs.existsSync(shotFile(d.id)), `${d.id}: node server/demo-shots.js ${d.id}`);
 });
 
-test('Namunalar: bo‘lim → rasm va havola; ikkinchi safar qayta yuklanmaydi', async () => {
+test('Namuna saytlarining sanasi kelajakda: sanoq va mehmonlar javobi ochiq turadi', async () => {
+  const { DEMOS } = await import('../server/demos.js');
+  for (const d of DEMOS.filter((x) => x.group === 'toy' || x.id === 'klassik')) {
+    const dir = new URL(`../clients/${d.slug}/`, import.meta.url);
+    const c = fs.existsSync(new URL('config.json', dir)) ? JSON.parse(fs.readFileSync(new URL('config.json', dir), 'utf8')) : (await import(new URL('config.js', dir).href)).default;
+    assert.match(c.event.date, /^2030-/, d.slug);
+    if (c.rsvp?.deadline) assert.match(c.rsvp.deadline, /^2030-/, d.slug);
+  }
+});
+
+test('Namunalar: bitta karta ◀ ▶ bilan varaqlanadi, boshida eng zo‘r uchtasi', async () => {
   const { onUpdate } = await import('../server/bot.js');
   await onUpdate(press(1, 'demos'));
-  const menu = calls.at(-1);
-  assert.match(menu.body.text, /Namunalar/);
-  assert.deepEqual(buttons(menu).map((b) => b.callback_data), ['demos:toy', 'demos:tk', 'new:'], 'Yangi yil mavsumi yopiq — ko‘rinmaydi');
+  assert.deepEqual(datas(calls.at(-1)), ['demos:toy', 'demos:tk', 'new:'], 'Yangi yil mavsumi yopiq — ko‘rinmaydi');
 
   let from = calls.length;
   await onUpdate(press(1, 'demos:toy'));
-  await onUpdate(press(1, 'demos:toy')); // ikki marta bosish — bitta ro'yxat
-  const end = await finished(from);
-  const cards = calls.slice(from).filter((c) => c.method === 'sendPhoto');
-  assert.equal(cards.length, 11);
-  assert.ok(cards.every((c) => c.upload));
-  const osmon = cards.find((c) => /osmoni/.test(c.body.caption));
-  assert.match(osmon.body.caption, /demo-osmon\.documen\.uz/);
-  assert.deepEqual(buttons(osmon).map((b) => b.url || b.callback_data), ['https://demo-osmon.documen.uz', 'new:osmon']);
-  assert.deepEqual(buttons(end).map((b) => b.callback_data), ['demos:tk']);
+  assert.equal(since(from, 'sendPhoto').length, 1, '11 ta emas, bitta xabar');
+  const card = since(from, 'sendPhoto')[0];
+  assert.match(card.body.caption, /Saroy/);
+  assert.match(card.body.caption, /70 000/);
+  assert.deepEqual(datas(card), ['g:d:toy:10', 'noop', 'g:d:toy:1', 'https://demo-saroy.documen.uz', 'new:saroy', 'demos:tk']);
+  assert.equal(buttons(card)[1].text, '1/11');
+
+  from = calls.length;
+  await onUpdate(press(1, 'g:d:toy:1'));
+  assert.equal(since(from, 'sendPhoto').length, 0, 'yangi xabar yubormaydi');
+  const next = since(from, 'editMessageMedia')[0];
+  assert.ok(next.upload);
+  assert.match(next.body.media.caption, /Chimildiq/);
+  assert.ok(datas(next).includes('new:chimildiq'));
+  await onUpdate(press(1, 'g:d:toy:2'));
+  assert.match(since(from, 'editMessageMedia')[1].body.media.caption, /osmoni/);
 
   from = calls.length;
   await onUpdate(press(2, 'demos:toy'));
-  await finished(from);
-  const again = calls.slice(from).filter((c) => c.method === 'sendPhoto');
-  assert.equal(again.length, 11);
-  assert.ok(again.every((c) => !c.upload && /^F\d+$/.test(c.body.photo)), 'file_id bilan ketadi');
+  await onUpdate(press(2, 'g:d:toy:1'));
+  assert.match(since(from, 'sendPhoto')[0].body.photo, /^F\d+$/, 'ikkinchi safar file_id bilan');
+  assert.match(since(from, 'editMessageMedia')[0].body.media.media, /^F\d+$/);
 });
 
-test('Namunalar: yaroqsiz file_id — qayta yuklanadi; Yangi yil faqat ochiq bo‘lganda', async () => {
-  const { sendDemos } = await import('../server/demos.js');
-  reject = (c) => (c.method === 'sendPhoto' && !c.upload ? { error_code: 400, description: 'wrong file identifier' } : null);
+test('Varaqlash: yaroqsiz file_id — qayta yuklanadi; tahrirlab bo‘lmasa — yangi xabar; takror bosish — jim', async () => {
+  const { onUpdate } = await import('../server/bot.js');
+  reject = (c) => (!c.upload && /^F/.test(c.body.photo || c.body.media?.media || '') ? { error_code: 400, description: 'Bad Request: wrong file identifier' } : null);
   let from = calls.length;
-  await sendDemos(3, 3, 'toy');
-  assert.equal(calls.slice(from).filter((c) => c.upload).length, 11);
-  reject = null;
+  await onUpdate(press(3, 'g:d:toy:0'));
+  assert.ok(since(from, 'editMessageMedia').at(-1).upload);
 
+  reject = (c) => (c.method === 'editMessageMedia' ? { error_code: 400, description: 'Bad Request: message to edit not found' } : null);
   from = calls.length;
-  await sendDemos(3, 3, 'yangiyil');
-  assert.match(calls.at(-1).body.text, /Qaysi biri kerak/);
-  assert.equal(calls.slice(from).filter((c) => c.method === 'sendPhoto').length, 0);
+  await onUpdate(press(3, 'g:d:toy:1'));
+  assert.equal(since(from, 'sendPhoto').length, 1);
+
+  reject = (c) => (c.method === 'editMessageMedia' ? { error_code: 400, description: 'Bad Request: message is not modified' } : null);
+  from = calls.length;
+  await onUpdate(press(3, 'g:d:toy:1'));
+  assert.equal(since(from, 'sendPhoto').length, 0);
+  reject = null;
+});
+
+test('Yangi yil bo‘limi mavsum yopiq bo‘lsa ochilmaydi; buzuq tugma xato bermaydi', async () => {
+  const { onUpdate } = await import('../server/bot.js');
+  let from = calls.length;
+  await onUpdate(press(4, 'demos:yangiyil'));
+  await onUpdate(press(4, 'g:d:yangiyil:0'));
+  await onUpdate(press(4, 'g:d:toy:99'));
+  assert.ok(since(from, 'sendMessage').every((c) => /Qaysi biri kerak/.test(c.body.text)));
+  assert.ok(since(from, 'editMessageMedia').every((c) => !/Yangi yil/.test(c.body.media.caption)));
+});
+
+test('Yaratish: dizayn rasmli kartadan tanlanadi; rasm ketmasa — oddiy ro‘yxat', async () => {
+  const { onUpdate } = await import('../server/bot.js');
+  await onUpdate(press(5, 'new:'));
+  let from = calls.length;
+  await onUpdate(press(5, 'wz:kind:wedding'));
+  const card = since(from, 'sendPhoto')[0];
+  assert.match(card.body.caption, /Dizaynni tanlang/);
+  assert.deepEqual(datas(card), ['g:w:toy:10', 'noop', 'g:w:toy:1', 'https://demo-saroy.documen.uz', 'wz:template:saroy']);
+  from = calls.length;
+  await onUpdate(press(5, 'g:w:toy:1'));
+  assert.ok(datas(since(from, 'editMessageMedia')[0]).includes('wz:template:chimildiq'));
+  await onUpdate(press(5, 'wz:template:chimildiq'));
+  assert.match(calls.at(-1).body.text, /Qanday marosim/);
+
+  await onUpdate(press(6, 'new:'));
+  reject = (c) => (c.method === 'sendPhoto' ? { error_code: 400, description: 'Bad Request: nimadir' } : null);
+  await onUpdate(press(6, 'wz:kind:wedding'));
+  reject = null;
+  assert.equal(calls.at(-1).method, 'sendMessage');
+  assert.equal(buttons(calls.at(-1)).length, 11);
+});
+
+test('Hamma dizayn kartada bor va yaratishda tanlansa bo‘ladi', async () => {
+  const { DEMOS } = await import('../server/demos.js');
+  const { DESIGNS, BDESIGNS, NYDESIGNS } = await import('../server/bot-wizard.js');
+  const ids = (g) => DEMOS.filter((d) => d.group === g).map((d) => d.id).sort();
+  for (const [g, list] of [['toy', DESIGNS], ['tk', BDESIGNS], ['yangiyil', NYDESIGNS]]) assert.deepEqual(ids(g), list.map(([id]) => id).sort(), g);
 });

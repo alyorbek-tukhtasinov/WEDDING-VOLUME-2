@@ -6,7 +6,7 @@
     "bride": "Laylo"
   },
   "event": {
-    "date": "2027-05-15",
+    "date": "2030-05-18",
     "time": "18:00",
     "timezone": "+05:00",
     "durationHours": 5
@@ -54,7 +54,7 @@
   "musicTrack": "musiqa-3",
   "rsvp": {
     "enabled": true,
-    "deadline": "2027-05-10",
+    "deadline": "2030-05-13",
     "maxGuests": 5,
     "showWishes": true
   },

@@ -30,7 +30,9 @@ before(async () => {
         res.setHeader('Content-Type', 'application/json');
         return res.end(JSON.stringify({ ok: true, result: { file_path: `photos/${JSON.parse(b).file_id}.jpg`, file_size: 310 } }));
       }
-      calls.push({ method, body: b ? JSON.parse(b) : {} });
+      // Rasmli karta (multipart) — faqat matni kerak
+      const multipart = /multipart/.test(req.headers['content-type'] || '');
+      calls.push({ method, body: multipart ? { caption: /name="caption"\r\n\r\n([\s\S]*?)\r\n--/.exec(b)?.[1] || '' } : b ? JSON.parse(b) : {} });
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ ok: true, result: method === 'getMe' ? { username: 'taklifimuz_bot' } : { message_id: calls.length } }));
     });
@@ -270,7 +272,7 @@ test('Tug‘ilgan kun: klassik bazm (ism, yosh, joy, vaqt — dastur shu vaqtga)
   await onUpdate(m('✨ Taklifnoma yaratish'));
   assert.match(last().text, /Qanday taklifnoma/);
   await onUpdate(cb('wz:kind:bday', U));
-  assert.match(last().text, /Tug‘ilgan kun dizaynini/);
+  assert.match(last('sendPhoto').caption, /Tug‘ilgan kun dizaynini/);
   await onUpdate(cb('wz:btemplate:klassik', U));
   await onUpdate(m('sardor'));
   await onUpdate(m('14.11.1996'));

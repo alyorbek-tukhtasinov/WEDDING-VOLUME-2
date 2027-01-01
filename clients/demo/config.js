@@ -18,7 +18,7 @@ export default {
 
   // To'y sanasi va vaqti (Toshkent vaqti: +05:00)
   event: {
-    date: '2026-10-10', // YYYY-MM-DD
+    date: '2030-10-12', // YYYY-MM-DD
     time: '19:00', // HH:MM
     timezone: '+05:00',
     durationHours: 5, // taqvimga qo'shish uchun
@@ -68,7 +68,7 @@ export default {
   // Qatnashishni tasdiqlash (RSVP)
   rsvp: {
     enabled: true,
-    deadline: '2026-10-01', // shu sanadan keyin forma yopiladi (bo'sh = cheklovsiz)
+    deadline: '2030-10-03', // shu sanadan keyin forma yopiladi (bo'sh = cheklovsiz)
     maxGuests: 5,
     // Mehmonlar tilaklarini saytda "Tilaklar" bo'limida ko'rsatish (ism + tilak, telefonsiz)
     showWishes: true,

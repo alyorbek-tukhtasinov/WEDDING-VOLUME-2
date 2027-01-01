@@ -17,7 +17,7 @@ before(async () => {
     req.on('data', (c) => (b += c));
     req.on('end', () => {
       const method = req.url.split('/').pop();
-      calls.push({ method, body: b ? JSON.parse(b) : {} });
+      calls.push({ method, body: b.startsWith('{') ? JSON.parse(b) : {} }); // rasmli karta — multipart
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ ok: true, result: method === 'getMe' ? { username: 'taklifimuz_bot' } : { message_id: calls.length } }));
     });

@@ -10,7 +10,7 @@
     "bride": "Anora"
   },
   "event": {
-    "date": "2027-08-12",
+    "date": "2030-08-10",
     "time": "17:00",
     "timezone": "+05:00",
     "durationHours": 6
@@ -62,7 +62,7 @@
   "musicTrack": "musiqa-5",
   "rsvp": {
     "enabled": true,
-    "deadline": "2027-08-01",
+    "deadline": "2030-07-30",
     "maxGuests": 5,
     "showWishes": true
   },

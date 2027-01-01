@@ -263,7 +263,7 @@ test('Bot: admin musiqa yuklaydi → mijoz eshitib tanlaydi; tabrik matni bankda
 
   const U2 = { id: 778, first_name: 'Dilnoza' };
   await onUpdate(msg('🎄 Yangi yil tabrigi', {}, U2));
-  assert.match(last().text, /dizaynni tanlang/);
+  assert.ok(calls.at(-1).method === 'sendPhoto', 'dizayn rasmli kartada');
   await onUpdate(cb('wz:nytemplate:nyosmon', U2));
   await onUpdate(cb('wz:relation:dost', U2));
   await onUpdate(msg('Malik', {}, U2));

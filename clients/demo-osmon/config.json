@@ -6,7 +6,7 @@
     "bride": "Zulayho"
   },
   "event": {
-    "date": "2026-11-14",
+    "date": "2030-11-16",
     "time": "19:00",
     "timezone": "+05:00",
     "durationHours": 5
@@ -65,7 +65,7 @@
   "musicTrack": "musiqa-3",
   "rsvp": {
     "enabled": true,
-    "deadline": "2026-11-12",
+    "deadline": "2030-11-14",
     "maxGuests": 5,
     "showWishes": true
   },

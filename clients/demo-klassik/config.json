@@ -4,10 +4,10 @@
   "languages": ["uz", "ru"],
   "person": {
     "name": "Jasur",
-    "birthDate": "1996-11-14"
+    "birthDate": "2000-11-16"
   },
   "event": {
-    "date": "2026-11-14",
+    "date": "2030-11-16",
     "time": "19:00",
     "timezone": "+05:00",
     "durationHours": 5
@@ -36,7 +36,7 @@
   "musicTrack": "musiqa-16",
   "rsvp": {
     "enabled": true,
-    "deadline": "2026-11-10",
+    "deadline": "2030-11-12",
     "maxGuests": 4,
     "showWishes": true
   },

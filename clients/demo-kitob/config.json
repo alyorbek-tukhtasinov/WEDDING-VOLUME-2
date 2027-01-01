@@ -6,7 +6,7 @@
     "bride": "Madina"
   },
   "event": {
-    "date": "2026-12-12",
+    "date": "2030-12-14",
     "time": "17:00",
     "timezone": "+05:00",
     "durationHours": 5
@@ -54,7 +54,7 @@
   "musicTrack": "musiqa-5",
   "rsvp": {
     "enabled": true,
-    "deadline": "2026-12-10",
+    "deadline": "2030-12-12",
     "maxGuests": 5,
     "showWishes": true
   },

@@ -10,7 +10,7 @@
     "bride": "Nilufar"
   },
   "event": {
-    "date": "2027-05-15",
+    "date": "2030-05-18",
     "time": "18:00",
     "timezone": "+05:00",
     "durationHours": 5
@@ -27,7 +27,7 @@
   "musicTrack": "musiqa-17",
   "rsvp": {
     "enabled": true,
-    "deadline": "2027-05-13",
+    "deadline": "2030-05-16",
     "maxGuests": 5,
     "showWishes": true
   },

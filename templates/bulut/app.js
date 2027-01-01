@@ -310,6 +310,7 @@ function initCountdown(d) {
   const rows = Object.fromEntries($$('.flaps[data-unit]').map((n) => [n.dataset.unit, n]));
   if (!rows.kun) return;
   const daysLen = Math.max(2, String(Math.max(0, Math.floor((d.start.getTime() - Date.now()) / 86400000))).length);
+  if (daysLen > 3) $('#countdown').classList.add('is-uzoq'); // 1000+ kun — kataklar torroq, tabloga sig'sin
   for (const [u, n] of Object.entries(rows)) {
     const len = u === 'kun' ? daysLen : 2;
     for (let i = 0; i < len; i++) n.append(flapCell());
