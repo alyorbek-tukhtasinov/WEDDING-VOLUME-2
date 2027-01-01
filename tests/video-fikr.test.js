@@ -19,7 +19,8 @@ before(async () => {
       const method = req.url.split('/').pop();
       const raw = Buffer.concat(chunks).toString();
       const upload = /multipart/.test(req.headers['content-type'] || '');
-      const body = upload ? { chat_id: /name="chat_id"\r\n\r\n(\d+)/.exec(raw)?.[1], upload } : raw ? JSON.parse(raw) : {};
+      const field = (n) => new RegExp(`name="${n}"\\r\\n\\r\\n([\\s\\S]*?)\\r\\n--`).exec(raw)?.[1];
+      const body = upload ? { chat_id: field('chat_id'), caption: field('caption'), reply_markup: JSON.parse(field('reply_markup') || 'null'), upload } : raw ? JSON.parse(raw) : {};
       calls.push({ method, body });
       res.setHeader('Content-Type', 'application/json');
       if (method === 'sendVideo' && failVideo) return res.end(JSON.stringify({ ok: false, error_code: 403, description: 'Forbidden' }));
@@ -33,6 +34,7 @@ before(async () => {
   fs.writeFileSync(stub, `import fs from 'node:fs'; import path from 'node:path';
 const [, script = '', slug, , out] = process.argv;
 if (script.endsWith('render-video.js')) { fs.writeFileSync(out, 'mp4'); console.log('— 12.0 s video'); process.exit(0); }
+if (script.endsWith('cover.js')) { if (slug === 'rasmsiz') process.exit(1); fs.writeFileSync(out, 'jpg'); process.exit(0); }
 if (script.endsWith('build-one.js')) { const d = path.join(process.env.DATA_DIR, 'built', slug); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'index.html'), 'x'); process.exit(0); }
 `);
   Object.assign(process.env, {
@@ -74,13 +76,24 @@ test('To‘lov → havola → darhol fikr so‘raladi, bir marta; javobsiz qolsa
   site('ali-gul');
   await press(900, 'ok:ali-gul');
   await until(() => meta('ali-gul').review && /baholang/.test(to(OWNER).at(-1)?.text));
-  const texts = to(OWNER).map((m) => m.text);
-  assert.match(texts.at(-2), /Taklifnomangiz tayyor/);
+  const cover = to(OWNER, 'sendPhoto').at(-1);
+  assert.match(cover.caption, /Ali &amp; Gul[\s\S]*taklifnomangiz tayyor/);
+  const [open, share] = cover.reply_markup.inline_keyboard.flat();
+  assert.equal(open.url, 'https://ali-gul.x.uz');
+  const q = new URL(share.url).searchParams;
+  assert.equal(new URL(share.url).pathname, '/share/url');
+  assert.equal(q.get('url'), 'https://ali-gul.x.uz');
+  assert.match(q.get('text'), /Ali & Gul[\s\S]*20-may 2099/);
+  const mine = calls.filter((c) => String(c.body.chat_id) === String(OWNER));
+  assert.equal(mine.at(-3).method, 'sendPhoto', 'rasm → tafsilot → baho');
+  assert.match(mine.at(-2).body.text, /ali-gul\.x\.uz[\s\S]*Mening taklifnomalarim/);
+  assert.equal(mine.at(-2).body.disable_notification, true);
+  assert.match(JSON.stringify(mine.at(-2).body.reply_markup), /vbuy:ali-gul/, 'video taklifi joyida');
   assert.equal(to(OWNER).at(-1).reply_markup.inline_keyboard[0].length, 5);
 
   const asked = () => to(OWNER).filter((m) => /baholang/.test(m.text)).length;
   data.enqueue({ type: 'build', slug: 'ali-gul', reason: 'test', notify: true });
-  await until(() => to(OWNER).filter((m) => /Taklifnomangiz tayyor/.test(m.text)).length === 2);
+  await until(() => to(OWNER, 'sendPhoto').length === 2);
   await new Promise((r) => setTimeout(r, 200));
   assert.equal(asked(), 1);
 
@@ -92,6 +105,14 @@ test('To‘lov → havola → darhol fikr so‘raladi, bir marta; javobsiz qolsa
   await bot.askReviews({}, { anyHour: true });
   await bot.askReviews({}, { anyHour: true });
   assert.equal(asked(), 2, 'to‘ydan keyin faqat bir marta');
+});
+
+test('Muqova rasmi chiqmasa — xuddi shu xabar va tugmalar rasmsiz boradi', async () => {
+  site('rasmsiz');
+  await press(900, 'ok:rasmsiz');
+  await until(() => meta('rasmsiz').review);
+  const m = to(OWNER).find((x) => /taklifnomangiz tayyor/.test(x.text));
+  assert.equal(m.reply_markup.inline_keyboard.flat()[0].url, 'https://rasmsiz.x.uz');
 });
 
 test('Darhol so‘rovga baho va fikr → adminga boradi, to‘ydan keyin qayta so‘ralmaydi', async () => {
@@ -114,6 +135,8 @@ test('Yangi yil tabrigi egasidan fikr so‘ralmaydi', async () => {
   await until(() => to(556).length);
   await new Promise((r) => setTimeout(r, 200));
   assert.equal(to(556).length, 1);
+  assert.match(to(556, 'sendPhoto')[0].caption, /Lola[\s\S]*tabrigingiz tayyor/);
+  assert.match(new URL(to(556, 'sendPhoto')[0].reply_markup.inline_keyboard.flat()[1].url).searchParams.get('text'), /Lola, sizga Yangi yil tabrigi/);
   assert.equal(meta('ny').review, undefined);
 });
 

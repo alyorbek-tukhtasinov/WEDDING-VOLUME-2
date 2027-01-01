@@ -741,6 +741,8 @@ async function handleBuild(evt) {
   }
   log(`✔ ${evt.slug} yig'ildi (${((Date.now() - t0) / 1000).toFixed(1)} s, ${evt.reason || ''})`);
   linkLive(evt.slug);
+  // Muqova sayt ochilishini kutish paytida chiziladi (qo'shimcha kutish yo'q); video navbati uni kutadi
+  const cover = evt.notify ? makeCover(evt.slug) : null;
   // Sayt bilan birga buyurtma qilingan video — sayt tayyor bo'lgach
   if (readSite(evt.slug)?.meta.video?.status === 'paid') queueVideo({ type: 'video', slug: evt.slug, notify: true });
   if (evt.notify) {
@@ -754,16 +756,73 @@ async function handleBuild(evt) {
         await send(s.meta.owner.id, 'Saytingiz deyarli tayyor — texnik tekshiruv ketmoqda, havolani tez orada yuboramiz 🙏');
         return;
       }
-      await send(
-        s.meta.owner.id,
-        `🎉 <b>Taklifnomangiz tayyor!</b>\n\n🔗 ${url}\n\nHavolani mehmonlaringizga Telegram, WhatsApp, Instagram yoki SMS orqali yuboring 📲\n` +
-          `O‘zgartirish kerak bo‘lsa — «${BTN.mine}» → «✏️ O‘zgartirish». Mehmonlar javoblari — «📊 Javoblar».`,
-        { reply_markup: siteButtons(readSite(evt.slug) || s) },
-      );
+      await sendReady(readSite(evt.slug) || s, await cover);
       await toAdmins(`🎉 ${esc(evt.slug)} ochildi: ${url}`);
       await askReviewNow(evt.slug);
     });
   }
+}
+
+/* ------------------------------------ «Taklifnomangiz tayyor» ------------------------------------ */
+let coverJob = Promise.resolve(); // Chromium bittadan: 1 GB RAMli serverda muqova va video birga sig'maydi
+/** Mijoz saytining o'zidan olingan rasm (scripts/cover.js) → fayl yo'li; chiqmasa — '' (xabar rasmsiz ketadi) */
+function makeCover(slug) {
+  if (videoBusy) return Promise.resolve('');
+  const out = path.join(DATA_DIR(), 'tmp', `muqova-${slug}.jpg`);
+  const job = coverJob.then(
+    () =>
+      new Promise((resolve) => {
+        fs.mkdirSync(path.dirname(out), { recursive: true });
+        const p = spawn(process.execPath, [path.join(ROOT, 'scripts', 'cover.js'), slug, '--out', out], { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'] });
+        let err = '';
+        p.stderr.on('data', (d) => (err = (err + d).slice(-500)));
+        const timer = setTimeout(() => p.kill('SIGKILL'), 150e3);
+        p.on('error', () => resolve(''));
+        p.on('close', (code) => {
+          clearTimeout(timer);
+          if (code !== 0) log(`! muqova chiqmadi (${slug}): ${err.trim() || code}`);
+          resolve(code === 0 && fs.existsSync(out) ? out : '');
+        });
+      }),
+  );
+  coverJob = job;
+  return job;
+}
+
+/** Tayyor taklifnoma: ismlar yozilgan rasm va 2 ta tugma, tafsilotlar — keyingi (ovozsiz) xabarda */
+async function sendReady(s, cover) {
+  const c = s.config;
+  const url = siteUrlOf(s.slug);
+  const gift = isNewYear(c) || (c.person && c.template !== 'klassik'); // bitta odamga tabrik — mehmonlar yo'q
+  const who = isNewYear(c) ? c.recipient?.name || '' : c.person ? c.person.name : namesOf(c);
+  const text = `${kindOf(c).icon} <b>${esc(who)}</b>\n\n<b>Sizning ${gift ? 'tabrigingiz' : 'taklifnomangiz'} tayyor!</b>\n${gift ? 'Endi uni egasiga yuboring — ochganda jonlanadi ✨' : 'Endi uni eng aziz mehmonlaringizga yuboring ✨'}`;
+  const when = `${prettyDate(c.event?.date)}${c.event?.time ? `, soat ${c.event.time}` : ''}`;
+  const share = gift ? `💌 ${who}, sizga ${isNewYear(c) ? 'Yangi yil tabrigi' : 'maxsus tabrik'} bor!` : `💌 Hurmatli mehmonimiz, sizni kutamiz!\n${who} · ${when}`;
+  const extra = {
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: '💌 Ochib ko‘rish', url }],
+        [{ text: gift ? '📤 Egasiga yuborish' : '📤 Mehmonlarga yuborish', url: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(share)}` }],
+      ],
+    },
+  };
+  let sent = false;
+  if (cover) {
+    try {
+      await tgUpload('sendPhoto', { chat_id: s.meta.owner.id, caption: text, parse_mode: 'HTML', ...extra }, { field: 'photo', path: cover, name: 'taklifnoma.jpg' }, { timeoutMs: 60e3 });
+      sent = true;
+    } catch (err) {
+      log(`! muqova yuborilmadi (${s.slug}): ${err.message}`);
+    }
+    fs.rmSync(cover, { force: true });
+  }
+  if (!sent) await send(s.meta.owner.id, text, extra);
+  await send(
+    s.meta.owner.id,
+    `🔗 ${url}\n\nHavolani WhatsApp, Instagram yoki SMS orqali ham yuborsangiz bo‘ladi.\n` +
+      `O‘zgartirish${gift ? '' : ' va mehmonlar javoblari'} — «${BTN.mine}» bo‘limida.`,
+    { disable_notification: true, reply_markup: siteButtons(s) },
+  );
 }
 
 /* ------------------------------------ Video (Instagram) ------------------------------------ */
@@ -818,6 +877,7 @@ async function processVideos() {
       const t0 = Date.now();
       log(`🎬 ${evt.slug}: video tayyorlanmoqda…`);
       if (evt.admin) await toAdmins(`🎬 <b>${esc(evt.slug)}</b>: video tayyorlanmoqda (odatda 10–20 daqiqa), tayyor bo‘lgach shu yerga yuboriladi.`).catch(() => {});
+      await coverJob;
       const r = await runRender(evt.slug, out);
       if (evt.admin) fs.rmSync(adminPendingFile(evt.slug), { force: true });
       if (!r.ok || !fs.existsSync(out)) {
