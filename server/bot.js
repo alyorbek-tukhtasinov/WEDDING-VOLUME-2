@@ -761,6 +761,7 @@ async function handleBuild(evt) {
         { reply_markup: siteButtons(readSite(evt.slug) || s) },
       );
       await toAdmins(`🎉 ${esc(evt.slug)} ochildi: ${url}`);
+      await askReviewNow(evt.slug);
     });
   }
 }
@@ -839,10 +840,30 @@ async function processVideos() {
       // Fayl bir marta yuklanadi, qolganlarga Telegram'dagi nusxasi; yuborilgach serverdan o'chiriladi (joy tejash)
       let sentId = '';
       for (const chat of targets) sentId = (await sendVideoTo(chat, evt.slug, { admin: !!evt.admin, file: out, fileId: sentId })) || sentId;
+      if (site) await reportVideo(evt.slug, sentId);
       if (sentId) fs.rmSync(out, { force: true });
     }
   } finally {
     videoBusy = false;
+  }
+}
+
+/** Mijoz videosi natijasi adminlarga: yetkazilgan bo'lsa — videoning o'zi bilan, aks holda — ogohlantirish */
+async function reportVideo(slug, fileId) {
+  const s = readSite(slug);
+  if (!s) return;
+  const o = s.meta.owner || {};
+  const who = `${esc(namesOf(s.config))}\n👤 ${esc(o.name || '')}${o.username ? ` (@${esc(o.username)})` : ''} · ID <code>${o.id}</code>`;
+  if (!fileId) {
+    await toAdmins(`⚠️ <b>Video tayyor, lekin mijozga yuborilmadi</b>\n\n${who}\n\nMijoz uni «${BTN.mine}» → «🎬 Videoni olish» orqali qayta olishi mumkin.`);
+    return;
+  }
+  const caption = `✅ <b>Video tayyorlandi va mijozga yuborildi</b>\n\n${who}`;
+  for (const id of adminIds()) {
+    await tg('sendVideo', { chat_id: id, video: fileId, caption, parse_mode: 'HTML', supports_streaming: true }).catch((err) => {
+      log(`! adminga video yuborilmadi (${id}): ${err.message}`);
+      return send(id, caption);
+    });
   }
 }
 
@@ -870,7 +891,7 @@ async function sendVideoTo(chatId, slug, { admin = false, file = path.join(VIDEO
       { chat_id: chatId, caption, parse_mode: 'HTML', supports_streaming: true, width: 1080, height: 1920, duration: admin ? undefined : Math.round(site?.meta.video?.seconds || 0) || undefined },
       { field: 'video', path: file, name: `${slug}.mp4` },
     );
-    if (site && !admin && r?.video?.file_id) updateMeta(slug, (m) => ({ ...m, video: { ...m.video, fileId: r.video.file_id } }));
+    if (site && !admin && r?.video?.file_id) updateMeta(slug, (m) => ({ ...m, video: { ...m.video, fileId: r.video.file_id, sentAt: new Date().toISOString() } }));
     return r?.video?.file_id || '';
   } catch (err) {
     log(`! video yuborilmadi (${chatId}): ${err.message}`);
@@ -880,9 +901,20 @@ async function sendVideoTo(chatId, slug, { admin = false, file = path.join(VIDEO
 }
 
 /* ------------------------------------ Otzivlar ------------------------------------ */
-// To'ydan 1–7 kun o'tib (soat 10–20 da) egasidan baho va fikr so'raladi → admin ✅ bosadi → otzivlar kanaliga.
+// Taklifnoma havolasi yuborilgach darhol baho va fikr so'raladi → admin ✅ bosadi → otzivlar kanaliga.
+// Javob bermaganlardan to'ydan 1–7 kun o'tib (soat 10–20 da) yana bir marta so'raladi.
 const tashkentHour = () => (new Date().getUTCHours() + 5) % 24;
 const daysSince = (iso) => Math.floor((Date.now() - new Date(`${iso}T00:00:00+05:00`).getTime()) / 86400e3);
+
+const ratingButtons = (slug) => ({ reply_markup: { inline_keyboard: [[1, 2, 3, 4, 5].map((n) => ({ text: `${n}⭐`, callback_data: `rv:${slug}:${n}` }))] } });
+
+/** To'lovdan keyin taklifnoma havolasini olgan mijozdan — darhol (Yangi yil tabrigi bundan mustasno) */
+async function askReviewNow(slug) {
+  const s = readSite(slug);
+  if (!s?.meta.owner?.id || s.meta.review || isNewYear(s.config)) return;
+  updateMeta(slug, (m) => ({ ...m, review: { status: 'asked', stage: 'ready', askedAt: new Date().toISOString() } }));
+  await send(s.meta.owner.id, '💬 Taklifnomangiz sizga yoqdimi? Iltimos, baholang — fikringiz biz uchun muhim:', ratingButtons(slug));
+}
 
 async function askReviews(st, { anyHour = false } = {}) {
   if (Date.now() - (st.lastReviewAsk || 0) < 3600e3) return;
@@ -890,14 +922,15 @@ async function askReviews(st, { anyHour = false } = {}) {
   const h = tashkentHour();
   if (!anyHour && (h < 10 || h >= 20)) return;
   for (const s of listSites()) {
-    if (s.meta.status !== STATUS.paid || s.meta.review || !s.meta.owner?.id) continue;
+    const r = s.meta.review;
+    if (s.meta.status !== STATUS.paid || (r && !(r.status === 'asked' && r.stage === 'ready')) || !s.meta.owner?.id) continue;
     const days = daysSince(s.config.event?.date || '');
     if (!(days >= 1 && days <= 7)) continue;
     updateMeta(s.slug, (m) => ({ ...m, review: { status: 'asked', askedAt: new Date().toISOString() } }));
     await send(
       s.meta.owner.id,
       `🎉 <b>${esc(namesOf(s.config))}</b> — muborak bo‘lsin! Baxtli bo‘ling 🤍\n\nTaklifnomamiz sizga yoqdimi? Iltimos, baholang:`,
-      { reply_markup: { inline_keyboard: [[1, 2, 3, 4, 5].map((n) => ({ text: `${n}⭐`, callback_data: `rv:${s.slug}:${n}` }))] } },
+      ratingButtons(s.slug),
     );
   }
 }
@@ -911,7 +944,7 @@ async function onReviewRating(cb, slug, n) {
   if (cb.message) await tg('editMessageReplyMarkup', { chat_id: cb.from.id, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
   await send(
     cb.from.id,
-    `${'⭐'.repeat(rating)} — rahmat!\n\nBir-ikki so‘z bilan fikringizni yozing: mehmonlarga yoqdimi, nimasi esda qoldi? ` +
+    `${'⭐'.repeat(rating)} — rahmat!\n\nBir-ikki so‘z bilan fikringizni yozing: ${s.meta.review.stage === 'ready' ? 'taklifnomaning nimasi yoqdi, bot qulay bo‘ldimi?' : 'mehmonlarga yoqdimi, nimasi esda qoldi?'} ` +
       (rating >= 4 ? 'Fikringiz ismingiz bilan otzivlar kanalimizda chiqishi mumkin.' : 'Nimani yaxshilashimiz kerak — shuni ham yozing, albatta inobatga olamiz.'),
     { reply_markup: { inline_keyboard: [[{ text: '⏭ Yozmayman', callback_data: `rvskip:${slug}` }]] } },
   );
@@ -1047,7 +1080,7 @@ async function adminStats(msg) {
     `🛠 <b>Bot saytlari</b>\n\n` +
       `✅ Faol: ${by(STATUS.paid).length}\n🧾 Chek tekshiruvda: ${receipts.length}\n💳 To‘lov kutilmoqda: ${by(STATUS.awaiting).length}\n` +
       `📝 Qoralama: ${by(STATUS.draft).length}\n⚠️ Rad etilgan: ${by(STATUS.rejected).length}\n` +
-      `🎬 Video: ${all.filter((s) => s.meta.video?.status === 'done').length} tayyor, ${vWork} navbatda, ${vReceipts.length} chek tekshiruvda\n\n` +
+      `🎬 Video: ${all.filter((s) => s.meta.video?.status === 'done').length} tayyor, ${vWork} navbatda, ${vReceipts.length} chek tekshiruvda — /videolar\n\n` +
       sourceStats(all) +
       `📊 /voronka — mijozlar qayergacha yetib, qayerda to‘xtayapti\n🎁 /aksiya — to‘lamaganlarga vaqtinchalik chegirma\n👥 /mijozlar — mijozlar ro‘yxati, eslatma, chegirma, shaxsiy xabar\n📣 /xabar — ommaviy xabar\n✨ /yangilik — yangi dizaynlar haqida tayyor xabar\n\n` +
       `Barcha imkoniyatlar — boshqaruv panelida: https://boshqaruv.${siteDomain()}`,
@@ -1062,6 +1095,19 @@ async function adminStats(msg) {
         }
       : {},
   );
+}
+
+/** /videolar — video zakazlar: kimniki, qaysi holatda, qachon yuborilgan (oxirgi 15 ta) */
+async function videoReport(chatId) {
+  const when = (iso) => (iso ? new Date(Date.parse(iso) + 5 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') : '');
+  const at = (v) => v.sentAt || v.doneAt || v.startedAt || v.paidAt || v.awaitingAt || v.orderedAt || '';
+  const list = listSites().filter((s) => s.meta.video).sort((a, b) => at(b.meta.video).localeCompare(at(a.meta.video)));
+  const rows = list.slice(0, 15).map(({ config, meta: { video: v, owner } }) => {
+    // fileId — Telegram faylni qabul qilgan, ya'ni mijozga yuborilgan
+    const state = v.status === 'done' ? (v.fileId ? 'tayyor, mijozga yuborilgan ✅' : 'tayyor, lekin mijozga yuborilmagan ⚠️') : VIDEO_TEXT[v.status] || v.status;
+    return `<b>${esc(namesOf(config))}</b> · ${esc(owner?.name || '')}\n${state} · ${when(at(v))}`;
+  });
+  await send(chatId, `🎬 <b>Video zakazlar</b> (${list.length} ta)\n\n${rows.join('\n\n') || 'Hali zakaz yo‘q.'}`);
 }
 
 /** /voronka [kun] — botga kelganlar qaysi bosqichgacha yetgani va qayerda to'xtagani (server/funnel.js) */
@@ -1191,6 +1237,7 @@ async function onUpdate(u) {
   if (text === BTN.help || text === '/help') return track(msg.from.id, 'help'), help(msg);
   if (text === '/admin' && isAdmin(msg.from.id)) return adminStats(msg);
   if (text === '/tolovlar' && isAdmin(msg.from.id)) return paymentsReport(msg.chat.id);
+  if (text === '/videolar' && isAdmin(msg.from.id)) return videoReport(msg.chat.id);
   if (/^\/voronka(\s+\d+)?$/.test(text) && isAdmin(msg.from.id)) return funnelReport(msg, Number(text.split(/\s+/)[1] ?? 30));
   // Asosiy kanal: boshlang'ich postlar va yangi post qoralamasi (faqat admin)
   if (text === '/kanal' && isAdmin(msg.from.id)) return channelMenu(msg.chat.id);
@@ -1266,6 +1313,7 @@ async function main() {
         { command: 'xabar', description: 'Ommaviy xabar' },
         { command: 'admin', description: 'Statistika va cheklar' },
         { command: 'tolovlar', description: 'Kartaga tushgan to‘lovlar' },
+        { command: 'videolar', description: 'Video zakazlar holati' },
         { command: 'voronka', description: 'Voronka: qayerda to‘xtashyapti' },
         { command: 'aksiya', description: 'Aksiya: vaqtinchalik chegirma' },
         { command: 'kanal', description: 'Kanal postlari' },

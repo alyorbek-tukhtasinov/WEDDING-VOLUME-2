@@ -254,6 +254,8 @@ Xabar uch yo‘l bilan keladi (bir nechtasi birga ishlasa ham bitta tushum bir m
 
 `/tolovlar` — oxirgi xabarlar va natijasi. O‘chirish: `AUTOPAY=` va `sudo systemctl restart taklifnoma-bot`.
 
+`/videolar` — video zakazlar holati (kimniki, tayyormi, mijozga yuborilganmi). Video mijozga yuborilganda u adminga ham keladi.
+
 ### Instagram video (qo‘shimcha xizmat, `VIDEO_PRICE`, standart 15 000 so‘m)
 
 `scripts/render-video.js` saytni Chromium’da ochib, **sayt oxirigacha** aylantirib yozadi (1080×1920, 30 kadr/s,
