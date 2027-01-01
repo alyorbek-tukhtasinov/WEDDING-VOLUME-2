@@ -28,6 +28,7 @@ import { findEvent } from '../src/lib/events.js';
 import { track, buildFunnel, funnelText, splitText } from './funnel.js';
 import { MONTHS } from '../src/lib/config.js';
 import { isOurPage } from './address.js';
+import { guideRow, guideDue, autoGuide, guideMenu, onAdminGuideVideo, onGuideCallback } from './guide.js';
 import { autoPay, acceptNotice, settle, readPayments, notifyBot } from './payments.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -167,7 +168,7 @@ async function channelMember(userId) {
 }
 
 // Salomlashish ostidagi tugmalar (pastdagi menyu ko'p telefonda yopiq turadi — voronka: 70% yaratishni boshlamagan edi)
-const startButtons = (uid) => ({ inline_keyboard: [...(uid && nyOpen(uid) ? [[{ text: `🎄 Yangi yil tabrigi — ${fmtSum(NY_PRICE())}`, callback_data: 'new:ny' }]] : []), [{ text: '✨ Bepul yaratib ko‘rish', callback_data: 'new:' }], [{ text: BTN.demos, callback_data: 'demos' }]] });
+const startButtons = (uid) => ({ inline_keyboard: [...(uid && nyOpen(uid) ? [[{ text: `🎄 Yangi yil tabrigi — ${fmtSum(NY_PRICE())}`, callback_data: 'new:ny' }]] : []), [{ text: '✨ Bepul yaratib ko‘rish', callback_data: 'new:' }], ...(guideDue(uid) ? [] : guideRow()), [{ text: BTN.demos, callback_data: 'demos' }]] });
 
 async function start(msg) {
   const payload = String(msg.text || '').split(/\s+/)[1] || '';
@@ -185,6 +186,7 @@ async function start(msg) {
     // Reklamadagi dizayn bilan kelganda — tugma keyingi xabarda (showDesign), bu yerda menyu
     { reply_markup: t ? mainKeyboard(msg.from.id) : startButtons(msg.from.id) },
   );
+  await autoGuide(msg.chat.id);
   if (t) await showDesign(msg.chat.id, t);
 }
 
@@ -214,6 +216,7 @@ async function help(msg) {
       (contact ? `Savol bo‘lsa, yozing: ${esc(contact)}` : 'Savol bo‘lsa, shu yerga yozing — javob beramiz.'),
     { reply_markup: mainKeyboard(msg.from?.id) },
   );
+  if (guideRow().length) await send(msg.chat.id, 'Taklifnoma qanday yaratilishini videoda ko‘ring 👇', { reply_markup: { inline_keyboard: guideRow() } });
 }
 
 function siteButtons(s) {
@@ -1214,6 +1217,7 @@ async function onUpdate(u) {
       // Pastdagi menyu ham shu xabar bilan o'rnatiladi (salomlashishda inline tugmalar bo'lgani uchun)
       return startWizard(cb.from.id, cb.from, slug || '', { reply_markup: mainKeyboard(cb.from.id) });
     }
+    if (kind === 'gd') return onGuideCallback(cb, slug);
     if (kind === 'demos') {
       await tg('answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {});
       track(cb.from.id, 'demos');
@@ -1279,6 +1283,7 @@ async function onUpdate(u) {
   // Admin: mijozlar ro'yxati, ommaviy xabar, mijozga yozish (joriy amal bo'lsa — xabar shu yerga)
   if (await onCrmAdminMessage(msg)) return;
   if (isAdmin(msg.from.id) && isAudioMsg(msg)) return onAdminAudio(msg);
+  if (isAdmin(msg.from.id) && (await onAdminGuideVideo(msg))) return;
   if (await needsSub(msg.from)) {
     if (text.startsWith('/start')) pendingStart.set(String(msg.from.id), text);
     return askSub(msg.chat.id);
@@ -1303,6 +1308,7 @@ async function onUpdate(u) {
   if (text === BTN.mine || text === '/mine') return track(msg.from.id, 'mine'), mine(msg);
   if (text === BTN.demos || text === '/demos') return track(msg.from.id, 'demos'), demosMenu(msg.chat.id, msg.from.id);
   if (text === BTN.help || text === '/help') return track(msg.from.id, 'help'), help(msg);
+  if (text === '/qollanma') return guideMenu(msg.chat.id);
   if (text === '/admin' && isAdmin(msg.from.id)) return adminStats(msg);
   if (text === '/tolovlar' && isAdmin(msg.from.id)) return paymentsReport(msg.chat.id);
   if (text === '/videolar' && isAdmin(msg.from.id)) return videoReport(msg.chat.id);
@@ -1384,6 +1390,7 @@ async function main() {
         { command: 'videolar', description: 'Video zakazlar holati' },
         { command: 'voronka', description: 'Voronka: qayerda to‘xtashyapti' },
         { command: 'aksiya', description: 'Aksiya: vaqtinchalik chegirma' },
+        { command: 'qollanma', description: 'Video qo‘llanma' },
         { command: 'kanal', description: 'Kanal postlari' },
         { command: 'musiqa', description: 'Yangi yil musiqalari' },
         { command: 'yangiyil', description: 'Yangi yil tabrigi yaratish' },

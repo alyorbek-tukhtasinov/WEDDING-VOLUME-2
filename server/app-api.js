@@ -118,7 +118,9 @@ export function applyInput(base, input, { isNew }) {
     c.venue = { ...c.venue, name: clean(i.venue.name, 120), address: clean(i.venue.address, 200) };
     if ('googleMaps' in i.venue) c.venue.googleMaps = cleanUrl(i.venue.googleMaps);
     if ('yandexMaps' in i.venue) c.venue.yandexMaps = cleanUrl(i.venue.yandexMaps);
-    if (c.template === 'osmon' && Number.isFinite(Number(i.venue.lat)) && Number.isFinite(Number(i.venue.lng)) && i.venue.lat !== '' && i.venue.lng !== '') {
+    if (i.venue.lat === null) {
+      if (c.sky) c.sky = { ...c.sky, lat: '', lng: '' };
+    } else if (c.template === 'osmon' && Number.isFinite(Number(i.venue.lat)) && Number.isFinite(Number(i.venue.lng)) && i.venue.lat !== '' && i.venue.lng !== '') {
       c.sky = { ...(c.sky || {}), lat: Number(i.venue.lat), lng: Number(i.venue.lng) };
     }
   }

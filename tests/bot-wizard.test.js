@@ -71,9 +71,9 @@ test('Reklama havolasi → dizayn → savollar → ko‘rinish → to‘lov → 
   // 2) Savollar
   await onUpdate(cb('new:volume2'));
   assert.match(last().text, /Qanday marosim/);
-  assert.match(last().text, /Savol 2\/8/);
+  assert.match(last().text, /Savol 2\/9/);
   await onUpdate(cb('wz:eventType:nikoh'));
-  assert.match(last().text, /Savol 3\/8[\s\S]*Kuyovning ismini[\s\S]*Yana 5 ta qisqa savol/);
+  assert.match(last().text, /Savol 3\/9[\s\S]*Kuyovning ismini[\s\S]*Yana 6 ta qisqa savol/);
   await onUpdate(msg('j'));
   assert.match(last().text, /2–40/);
   await onUpdate(msg('jasur'));
@@ -84,9 +84,11 @@ test('Reklama havolasi → dizayn → savollar → ko‘rinish → to‘lov → 
   assert.match(last().text, /Boshlanish vaqti/);
   await onUpdate(cb('wz:time:1800'));
   await onUpdate(msg('Bahor to‘yxonasi'));
-  assert.match(last().text, /Savol 8\/8/);
+  assert.match(last().text, /Savol 8\/9/);
   await onUpdate(msg('Toshkent, Chilonzor'));
-  // Xarita va «kimning nomidan» yaratishda so'ralmaydi — standart qiymat (manzil bo'yicha qidiruv, ota-ona nomidan)
+  assert.match(last().text, /Savol 9\/9[\s\S]*joylashuvini yuboring/);
+  await onUpdate(cb('wz:map:-'));
+  // «Kimning nomidan» yaratishda so'ralmaydi — standart qiymat (manzil bo'yicha qidiruv, ota-ona nomidan)
 
   const [s] = sitesOf(USER.id);
   assert.ok(s, 'sayt yaratildi');
@@ -282,6 +284,8 @@ test('Tug‘ilgan kun: klassik bazm (ism, yosh, joy, vaqt — dastur shu vaqtga)
   assert.match(last().text, /Bazm joyi/);
   await onUpdate(m('Grand Classic restorani'));
   await onUpdate(m('Toshkent, Yunusobod'));
+  assert.match(last().text, /Bazm joyining[\s\S]*joylashuvini/);
+  await onUpdate(cb('wz:map:-', U));
   const [s] = sitesOf(U.id);
   assert.equal(s.config.template, 'klassik');
   assert.equal(s.config.person.name, 'Sardor');
@@ -365,6 +369,7 @@ test('Chimildiq va Saroy: botda dizayn tanlanadi, qiz uzatish (kuyov ismisiz) ha
     await onUpdate(cb('wz:time:1800', U));
     await onUpdate(m('Bahor to‘yxonasi'));
     await onUpdate(m('Toshkent, Chilonzor'));
+    await onUpdate(cb('wz:map:-', U));
     return sitesOf(id)[0]?.config;
   };
   const toy = await make(701, 'nikoh', 'jasur');

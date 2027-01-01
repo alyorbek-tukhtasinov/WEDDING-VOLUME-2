@@ -115,7 +115,7 @@ test('Eslatma: boshlamagan va savollarda qolganlarga bir marta (2–24 soat), bo
   assert.deepEqual(buttons(lastTo(301)).map((b) => b.callback_data), ['new:', 'demos']);
 
   assert.equal(got(302).length, 1);
-  assert.match(got(302)[0], /Jasur, taklifnomangiz yarim yo‘lda qoldi[\s\S]*Yana <b>5 ta<\/b>/);
+  assert.match(got(302)[0], /Jasur, taklifnomangiz yarim yo‘lda qoldi[\s\S]*Yana <b>6 ta<\/b>/);
   assert.deepEqual(buttons(lastTo(302)).map((b) => b.callback_data), ['wz:resume']);
 
   assert.equal(got(307).length, 1, 'oxirgi faollik hisobga olinadi');
@@ -143,7 +143,7 @@ test('Eslatma: boshlamagan va savollarda qolganlarga bir marta (2–24 soat), bo
   const J = user(302, 'Jasur');
   await onUpdate(cb(J, 'wz:resume'));
   assert.match(lastTo(302).text, /Kelinning ismini/);
-  assert.match(lastTo(302).text, /Savol 4\/8/);
+  assert.match(lastTo(302).text, /Savol 4\/9/);
   await onUpdate(msg(J, 'Madina'));
   assert.match(lastTo(302).text, /Sana/);
 

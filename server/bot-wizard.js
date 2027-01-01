@@ -266,11 +266,18 @@ const STEPS = {
       w.data.address = s;
       return true;
     },
+    // Yozish o'rniga darhol nuqta yuborsa — qabul qilinadi, keyingi savolda qayta so'ralmaydi
+    location: (w, loc) => {
+      STEPS.map.location(w, loc);
+      w.data.mapSent = true;
+      return { stay: true, send: ['📍 Joylashuv qabul qilindi ✅\n\nEndi manzilni <b>yozib</b> yuboring, u taklifnomada ko‘rinadi:'] };
+    },
   },
   map: {
-    ask: () => [
-      '🗺 <b>Xaritadagi joy</b>\n\n📎 → <b>Joylashuv (Location)</b> orqali nuqtani yuboring yoki Google/Yandex xarita havolasini tashlang.\nBilmasangiz — o‘tkazib yuboring, manzil bo‘yicha qidiruv havolasi qo‘yiladi.',
-      kb([[{ text: SKIP, callback_data: 'wz:map:-' }]]),
+    skip: (w) => Boolean(w.data.mapSent),
+    ask: (w) => [
+      `🗺 <b>${w.data.kind === 'bday' ? 'Bazm joyining' : 'To‘yxonaning'} joylashuvini yuboring</b>\n\nMehmonlar taklifnomadagi tugmani bosib, to‘g‘ri shu joyga yetib borishadi.\n\n1. Pastdagi 📎 belgisini bosing\n2. <b>Joylashuv</b> (Геопозиция / Location) ni tanlang\n3. Xaritadan <b>to‘yxonani</b> toping va yuboring\n\nGoogle yoki Yandex xarita havolasini tashlasangiz ham bo‘ladi.`,
+      kb([...(w.edit && w.data.map ? [[{ text: '📍 Oldingi joylashuv qolsin', callback_data: 'wz:map:keep' }]] : []), [{ text: SKIP, callback_data: 'wz:map:-' }]]),
     ],
     text: (w, t) => {
       const r = parseMapInput(t);
@@ -284,7 +291,12 @@ const STEPS = {
       w.data.map = { googleMaps: googleLink(lat, lng), yandexMaps: yandexLink(lat, lng), lat, lng };
       return true;
     },
-    cb: (w) => ((w.data.map = null), true),
+    cb: (w, v) => {
+      if (v === 'keep') return true;
+      w.data.map = null;
+      w.data.mapCleared = true;
+      return true;
+    },
   },
   voice: {
     ask: () => ['💌 <b>Taklif kimning nomidan?</b>', kb([[{ text: '👨‍👩‍👧 Ota-ona nomidan', callback_data: 'wz:voice:parents' }], [{ text: '💑 Kelin-kuyov nomidan', callback_data: 'wz:voice:couple' }]])],
@@ -454,9 +466,9 @@ Object.assign(STEPS, {
 
 // Savollar tartibi: to'y; tug'ilgan kun — bazm (klassik) yoki suratli tabrik.
 // Faqat sayt uchun shart bo'lganlari so'raladi — taklifnomani tezroq ko'rsin (voronka: ko'pchilik savollar o'rtasida chiqib ketardi).
-// Xarita (standart — manzil bo'yicha qidiruv), kimning nomidan (standart — ota-ona) va oila nomi — keyin «✏️ O'zgartirish» da.
-const ORDER = ['template', 'eventType', 'groom', 'bride', 'date', 'time', 'venue', 'address'];
-const BORDER_PARTY = ['btemplate', 'name', 'birthDate', 'date', 'time', 'venue', 'address'];
+// Joylashuv manzildan keyin so'raladi, o'tkazib yuborsa bo'ladi (standart — manzil bo'yicha qidiruv). Kimning nomidan (standart — ota-ona) va oila nomi — keyin «✏️ O'zgartirish» da.
+const ORDER = ['template', 'eventType', 'groom', 'bride', 'date', 'time', 'venue', 'address', 'map'];
+const BORDER_PARTY = ['btemplate', 'name', 'birthDate', 'date', 'time', 'venue', 'address', 'map'];
 const BORDER_GIFT = ['btemplate', 'name', 'birthDate', 'date', 'from', 'photos'];
 const NY_ORDER = ['nytemplate', 'relation', 'nyname', 'nyfrom', 'nymsg', 'nyphotos', 'nymusic'];
 const orderOf = (w) => (w.data.kind === 'ny' ? NY_ORDER : w.data.kind === 'bday' ? (isParty(w) ? BORDER_PARTY : BORDER_GIFT) : ORDER);
@@ -646,10 +658,11 @@ function nyinputOf(d) {
 }
 
 /* ------------------------------------ Config ↔ javoblar ------------------------------------ */
+// Qidiruv havolasi saqlanmaydi: to'yxona yoki manzil o'zgarsa, u yangisidan qayta tuziladi
 function dataOf(c) {
   if (isNewYear(c)) return nydataOf(c);
   if (isBdayT(c.template)) return bdataOf(c);
-  const map = c.venue?.googleMaps || c.venue?.yandexMaps ? { googleMaps: c.venue.googleMaps || '', yandexMaps: c.venue.yandexMaps || '' } : null;
+  const map = isExact(c.venue) ? { googleMaps: c.venue.googleMaps || '', yandexMaps: c.venue.yandexMaps || '' } : null;
   return {
     template: c.template,
     eventType: c.eventType || 'nikoh',
@@ -668,7 +681,7 @@ function dataOf(c) {
   };
 }
 function bdataOf(c) {
-  const map = c.venue?.googleMaps || c.venue?.yandexMaps ? { googleMaps: c.venue.googleMaps || '', yandexMaps: c.venue.yandexMaps || '' } : null;
+  const map = isExact(c.venue) ? { googleMaps: c.venue.googleMaps || '', yandexMaps: c.venue.yandexMaps || '' } : null;
   const slots = BDAY_SLOTS[c.template] || [];
   return {
     kind: 'bday',
@@ -711,7 +724,7 @@ function inputOf(d) {
     eventType: d.eventType,
     couple: { groom: d.groom || '', bride: d.bride || '', ...(d.eventType === 'qiz-uzatish' && !d.groom ? { showGroom: false } : {}) },
     event: { date: d.date, time: d.time },
-    venue: { name: d.venue, address: d.address, googleMaps: map.googleMaps || '', yandexMaps: map.yandexMaps || '', ...(map.lat != null ? { lat: map.lat, lng: map.lng } : {}) },
+    venue: { name: d.venue, address: d.address, googleMaps: map.googleMaps || '', yandexMaps: map.yandexMaps || '', ...(map.lat != null ? { lat: map.lat, lng: map.lng } : d.mapCleared ? { lat: null, lng: null } : {}) },
     invitedBy: d.voice,
     hosts: d.voice === 'couple' ? [d.groom, d.bride].filter(Boolean).join(' va ') : d.hosts || '',
     // Faqat shu bandlar o'zgartirilganda yuboriladi
@@ -813,7 +826,7 @@ async function advance(chatId, user, w, res) {
     next = w.after;
     delete w.after;
   }
-  else next = w.edit ? (w.step === 'voice' && w.data.voice === 'parents' ? 'hosts' : null) : nextStep(w, w.step);
+  else next = w.edit ? (w.step === 'voice' && w.data.voice === 'parents' ? 'hosts' : w.step === 'address' && !w.data.mapSent ? 'map' : null) : nextStep(w, w.step);
   // Suratlar sayt papkasiga yoziladi — undan oldin qoralama yaratiladi
   if (next === 'photos' && !w.slug) {
     try {
@@ -864,9 +877,9 @@ async function finish(chatId, user, w) {
 }
 
 /** Xarita: aniq nuqta (joylashuv yoki xarita havolasi) yoki manzil bo'yicha qidiruv */
+const isExact = (v) => [v?.googleMaps, v?.yandexMaps].some((u) => u && !/google\.com\/maps\/search\/|yandex\.[a-z]+\/maps\/\?text=/.test(u));
 const mapLine = (c) => {
-  const exact = c.venue?.lat != null || [c.venue?.googleMaps, c.venue?.yandexMaps].some((u) => u && !/google\.com\/maps\/search\/|yandex\.[a-z]+\/maps\/\?text=/.test(u));
-  return exact ? '🗺 Xarita: aniq joy belgilangan ✅' : '🗺 Xarita: manzil bo‘yicha (aniq joyni «✏️ O‘zgartirish → 🗺 Xarita» da qo‘shish mumkin)';
+  return isExact(c.venue) ? '🗺 Xarita: aniq joy belgilangan ✅' : '🗺 Xarita: manzil bo‘yicha (aniq joyni «✏️ O‘zgartirish → 🗺 Xarita» da qo‘shish mumkin)';
 };
 
 /** Xulosa: ma'lumotlar, ko'rish havolasi va tugmalar */
